@@ -29,3 +29,50 @@ git add Backend README.md
 git commit -m "Estructurar pipeline backend y exportación del dashboard"
 git push
 ```
+
+## Análisis y consultas desde Python
+
+Después de ejecutar el pipeline, las funciones permiten consultar personas, grupos y evolución temporal:
+
+```python
+from Backend.busquedas_04 import (
+    consultar,
+    resumen_metricas_en_tiempo,
+    resumen_deuda_y_mora_por_persona,
+    evolucion_en_tiempo,
+    comparar_grupos_en_tiempo,
+    distribucion_grados_deuda,
+)
+
+# Ejemplo: una persona en el rango completo
+ficha = resumen_deuda_y_mora_por_persona(
+    largo, 12345, periodo_desde="2024-10", periodo_hasta="2026-09", min_casos=1
+)
+
+# Ejemplo: resumen de un grupo sociodemográfico
+resumen = resumen_metricas_en_tiempo(
+    largo, base, categoria_empleo="Asalariado",
+    periodo_desde="2025-01", periodo_hasta="2026-09"
+)
+
+# Ejemplo: serie mensual de varias personas
+serie = evolucion_en_tiempo(
+    largo, base, idx=[12345, 12346], periodo="2026-09", min_casos=1
+)
+
+# Ejemplo: comparación entre franjas de edad
+comparacion = comparar_grupos_en_tiempo(
+    largo, base, dimensiones="franja_edad",
+    periodo_desde="2024-10", periodo_hasta="2026-09"
+)
+
+# Ejemplo: distribución de grados BCRA
+grados = distribucion_grados_deuda(
+    largo, base, franja_edad="25-34", periodo="2026-09"
+)
+
+# Consulta general; para pruebas internas se puede usar min_casos=1
+resultado = consultar(largo, base, idx=12345, periodo_desde="2025-01", periodo_hasta="2026-09", min_casos=1)
+```
+
+La exportación aplica `MIN_CASOS_GRUPO = 30`. Los resultados agregados incluyen evolución, comparaciones por dimensión y distribución de grados en `datos_dashboard.json`.
