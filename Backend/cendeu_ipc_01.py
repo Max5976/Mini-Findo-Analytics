@@ -31,7 +31,8 @@ def transformar_cendeu_a_largo(ruta_cendeu=RUTA_CENDEU, ipc_df=None) -> pd.DataF
     if ipc_df is None:
         ipc_df = cargar_y_preparar_ipc()
 
-    cendeu = pd.read_csv(ruta_cendeu, encoding="latin1", low_memory=False)
+    # El CSV viene en UTF-8 con BOM; con latin1 la columna idx queda como 'ï»¿idx' y el pipeline falla.
+    cendeu = pd.read_csv(ruta_cendeu, encoding="utf-8-sig", low_memory=False)
     cendeu.columns = cendeu.columns.astype(str).str.strip()
     cendeu.columns = cendeu.columns.str.replace(r"\s+", "_", regex=True)
 

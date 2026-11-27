@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Findo Analytics</title>
+<link rel="icon" href="assets/logo-findo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/gridstack.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="assets/logo-findo.png" alt="Findo">
+  <div class="ttl">
+    <h1>Mini Findo Analytics</h1>
+    <p>Crédito e inclusión financiera · CABA · datos a septiembre de 2026</p>
+  </div>
+  <nav class="acciones" aria-label="Acciones del tablero">
+    <button class="btn" id="btn-lupa" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      Lupa
+    </button>
+    <button class="btn primario" id="btn-cat" type="button" aria-expanded="false" aria-controls="drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+      Catálogo
+    </button>
+    <button class="btn suave" id="btn-reset" type="button">Restablecer vista</button>
+  </nav>
+</header>
+
+<section class="filtros" aria-label="Filtros">
+  <div class="filtros-campos" id="filtros"></div>
+  <p class="resumen" id="resumen" aria-live="polite"></p>
+</section>
+
+<main class="tablero">
+  <div class="grid-stack" id="grid"></div>
+  <p class="pie">
+    Muestra aleatoria de 50.000 personas de CABA, de octubre de 2024 a septiembre de 2026 · Fuente: Central de Deudores del BCRA (CENDEU) e INDEC ·
+    Solo datos agregados: ningún dato identifica a una persona y los grupos con menos de 30 casos no se muestran.
+  </p>
+</main>
+
+<aside id="drawer" class="drawer" aria-label="Catálogo de gráficos" hidden>
+  <div class="drawer-h">
+    <div>
+      <h2>Catálogo</h2>
+      <p>Arrastrá una pieza al tablero o hacé clic para sumarla o quitarla.</p>
+    </div>
+    <button class="cerrar" id="cat-cerrar" type="button" aria-label="Cerrar catálogo">×</button>
+  </div>
+  <div class="drawer-body" id="catalogo"></div>
+</aside>
+
+<div id="lupa" class="modal" hidden>
+  <div class="modal-fondo" data-cerrar></div>
+  <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="lupa-t">
+    <div class="modal-h">
+      <div>
+        <h2 id="lupa-t">Lupa de persona tipo</h2>
+        <p>Armá un perfil y mirá cómo le va a ese grupo. Son datos agregados, nunca de una persona real.</p>
+      </div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar lupa">×</button>
+    </div>
+    <label class="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="lupa-q" type="search" placeholder="Escribí un perfil. Ej.: 25-34, monotributo, hasta $500 mil" autocomplete="off">
+    </label>
+    <div class="lupa-campos" id="lupa-campos"></div>
+    <div id="lupa-ficha"></div>
+    <div class="modal-pie">
+      <button class="btn suave" id="lupa-limpiar" type="button">Limpiar perfil</button>
+      <button class="btn primario" id="lupa-aplicar" type="button">Ver este perfil en el tablero</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/chart.umd.js"></script>
+<script src="vendor/gridstack-all.js"></script>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

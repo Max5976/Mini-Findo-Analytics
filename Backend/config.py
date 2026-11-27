@@ -31,3 +31,7 @@ MESES_SERIE = [
         range(1, 10)
     )
 ]
+
+# Tablero web (carpeta que publica GitHub Pages)
+CARPETA_DOCS = PROYECTO_DIR / "docs"
+RUTA_SALIDA_JS = CARPETA_DOCS / "datos.js"

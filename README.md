@@ -1,36 +1,51 @@
 # Findo — análisis CENDEU + IPC + variables sociodemográficas
 
+Tablero de crédito e inclusión financiera (CENDEU CABA, oct-2024 a sep-2026).
+
 ## Organización de `Backend/`
 
 - `config.py`: rutas absolutas basadas en `Path(__file__)`, periodo de referencia, umbral de mora y mínimo de privacidad.
-- `cendeu_ipc_01.py`: carga/limpia IPC y CENDEU; convierte las 24 columnas mensuales a largo; excluye cero sin deuda; ajusta montos a pesos constantes de 2026-09 y calcula mora BCRA.
+- `cendeu_ipc_01.py`: carga/limpia IPC y CENDEU; convierte las 24 columnas mensuales a largo; excluye cero sin deuda; ajusta montos a pesos constantes de 2026-09 y calcula mora BCRA. El CSV de CENDEU se lee como UTF-8 con BOM (`utf-8-sig`).
 - `sociodemograficas_02.py`: normaliza las hojas Padrón, empleo/ingresos y Vehículos; limpia `\N`; calcula franjas de edad y marca anomalías/fallecidos; asigna `Sin dato` a empleo ausente.
 - `cruzar_y_agregar_03.py`: hace merges left desde Padrón, evita duplicar personas y agrega segmentos con `permitido`/`mostrar_detalle` según el mínimo de casos.
-- `busquedas_04.py`: expone una consulta reutilizable por uno o varios `idx` y/o por edad, empleo, ingresos, vehículo y mes/rango.
+- `busquedas_04.py`: expone una consulta reutilizable por uno o varios `idx` y/o por edad, empleo, ingresos, vehículo y mes/rango. **Es solo para análisis local: devuelve filas por persona, no se publica ni se conecta al tablero.**
 - `exportar_json_05.py`: genera `datos_dashboard.json` con tipos JSON nativos, KPIs, calidad, filtros, serie mensual y segmentos.
+- `exportar_dashboard_06.py`: genera `docs/datos.js` para el tablero web: agrupa empleo (7 tipos) e ingresos (7 bandas), calcula todas las combinaciones de filtros y la evolución mensual por grupo. Los grupos con menos de 30 personas no se exportan.
 - `pipeline.py`: orquesta todos los módulos.
 
-Los CSV/XLSX deben encontrarse en la raíz del proyecto (o alternativamente dentro de `Backend/`) con los nombres configurados: `cendeu_caba.csv`, `ipc_mensual_indec.csv` y `variables_sociodemograficas.xlsx`.
+Los CSV/XLSX deben encontrarse en la raíz del proyecto (o alternativamente dentro de `Backend/`) con los nombres configurados: `cendeu_caba.csv`, `ipc_mensual_indec.csv` y `variables_sociodemograficas.xlsx`. No se suben al repo (ver `.gitignore`).
 
 ## Ejecutar
 
 Desde la raíz del proyecto:
 
 ```cmd
+pip install pandas openpyxl
 python Backend/pipeline.py
 ```
 
-Esto genera `datos_dashboard.json` listo para consumo desde React.
+Genera `datos_dashboard.json` (raíz) y `docs/datos.js` (tablero web). Ninguno tiene filas de personas ni `idx`.
 
-## Commit en Git
+## Tablero web (`docs/`)
+
+HTML + Chart.js + GridStack, sin build. Abrí `docs/index.html` con doble clic, o levantá un servidor local:
 
 ```cmd
-git add Backend README.md
-git commit -m "Estructurar pipeline backend y exportación del dashboard"
-git push
+python -m http.server 8765 --directory docs
 ```
 
+- **Catálogo**: menú con todas las piezas. Arrastrá una al tablero o hacé clic para sumarla o quitarla.
+- **Tarjetas**: se mueven agarrando el título, se redimensionan desde la esquina y se quitan con la ×. La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
+- **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
+
+### Publicar en GitHub Pages
+
+1. En **Settings → Pages**, elegí *Deploy from a branch*, rama `main`, carpeta `/docs`.
+2. El tablero queda en `https://<usuario>.github.io/<repo>/`.
+
 ## Análisis y consultas desde Python
+
+> Estas funciones pueden devolver filas por persona: son para análisis local y **no** se publican ni se conectan al tablero web.
 
 Después de ejecutar el pipeline, las funciones permiten consultar personas, grupos y evolución temporal:
 

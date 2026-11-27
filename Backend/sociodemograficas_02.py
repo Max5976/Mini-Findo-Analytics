@@ -96,7 +96,7 @@ def preparar_sociodemograficas(ruta_socio=RUTA_SOCIO) -> dict[str, pd.DataFrame]
     empleo["rango_ingresos"] = empleo[ingreso_col].astype("string").str.strip() if ingreso_col else pd.Series(pd.NA, index=empleo.index)
 
     for c in ("categoria_empleo", "rango_ingresos"):
-        empleo[c] = empleo[c].replace(r"(?i)^((desconocido|sin dato|n/?a|\N))$", pd.NA, regex=True)
+        empleo[c] = empleo[c].replace(r"(?i)^((desconocido|sin dato|n/?a|\\N))$", pd.NA, regex=True)
         empleo[c] = empleo[c].fillna("Sin dato")
 
     empleo = empleo.drop_duplicates(subset=["idx"], keep="first")
