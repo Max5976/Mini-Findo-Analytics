@@ -41,7 +41,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 /* tablero */
 .tablero{padding:8px 16px 32px}
-.pie{margin:16px 8px 0;font-size:11px;color:var(--gris)}
+.pie{margin:0 24px 32px;font-size:11px;color:var(--gris)}
+[hidden]{display:none!important}
 .grid-stack-item-content{overflow:hidden;border-radius:var(--radio)}
 .card{height:100%;display:flex;flex-direction:column;background:var(--blanco);border:1px solid var(--linea);border-radius:var(--radio);padding:0 14px 10px}
 .card-h{display:flex;align-items:center;gap:8px;padding:10px 0 4px;cursor:grab;user-select:none}
@@ -49,8 +50,10 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .card-h .grip{color:var(--gris);display:flex}
 .card-h .grip svg{width:16px;height:16px}
 .card-h h3{flex:1;font-size:14px;font-weight:600;line-height:1.25}
-.x{border:0;background:transparent;color:var(--gris);width:26px;height:26px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
-.x:hover{background:var(--fondo);color:var(--navy)}
+.x,.ayuda{border:0;background:transparent;color:var(--gris);width:26px;height:26px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
+.x:hover,.ayuda:hover{background:var(--fondo);color:var(--navy)}
+.ayuda{font-size:13px;font-weight:600;border-radius:50%}
+.ayuda:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
 .sub{font-size:12px;color:var(--texto2);margin-bottom:6px}
 .body{flex:1;min-height:0;position:relative;overflow:auto}
 .chartbox{position:absolute;inset:0}
@@ -128,12 +131,74 @@ body.cat-abierto{padding-right:340px}
 .aviso{padding:12px;border-radius:10px;background:#FFF4E0;color:#7a4b00;font-size:13px}
 .modal-pie{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
 
+/* selector de vistas */
+.vistas-barra{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:14px 24px 0}
+.vistas{display:inline-flex;padding:3px;background:var(--blanco);border:1.5px solid var(--linea);border-radius:999px}
+.vistas button{border:0;background:transparent;padding:6px 18px;border-radius:999px;font-weight:500;color:var(--texto2);cursor:pointer}
+.vistas button:hover{color:var(--navy)}
+.vistas button.on{background:var(--teal);color:#fff}
+.vistas button:focus-visible,.paso:focus-visible,.tile:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.vistas-ayuda{font-size:12px;color:var(--texto2)}
+.vistas-ayuda b{color:var(--navy);font-weight:500}
+
+/* definiciones */
+.defs-lista{padding:4px 16px 20px}
+.def{margin-top:10px;font-size:13px;line-height:1.5;color:var(--texto2)}
+.def b{display:block;color:var(--navy);font-weight:600}
+
+/* mosaico */
+.mosaico,.historia{padding:8px 24px 32px;max-width:1240px;margin:0 auto}
+.mos-acto{font-size:18px;font-weight:600;margin:24px 0 2px}
+.mos-acto small{font-size:11px;font-weight:600;color:var(--teal-osc);text-transform:uppercase;letter-spacing:.05em;margin-right:8px}
+.mos-intro{font-size:13px;color:var(--texto2);margin:0 0 10px}
+.mos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.mos-intro + .mos-grid{margin-top:0}
+.tile{position:relative;display:flex;flex-direction:column;background:var(--blanco);border:1px solid var(--linea);border-radius:var(--radio);padding:12px 14px 10px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:var(--teal);box-shadow:0 2px 10px rgba(30,42,68,.08)}
+.tile.kpi-card{border-left:4px solid var(--teal)}
+.tile h3{font-size:13px;font-weight:600;line-height:1.3;padding-right:28px;margin-bottom:6px}
+.tile .body{flex:none;height:170px;overflow:hidden}
+.tile.kpi-card .body{height:80px}
+.tile .body.auto{height:auto}
+.tile .desc{font-size:12px;color:var(--texto2)}
+.tile-n{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--teal-claro);color:var(--teal-osc);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+
+/* historia */
+.hist-prog{display:flex;gap:3px;margin:8px 0 24px}
+.paso{flex:1;min-width:6px;height:18px;border:0;background:transparent;padding:0;position:relative;cursor:pointer}
+.paso::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--linea)}
+.paso.hecho::before{background:#BFE9E6}
+.paso.on::before{background:var(--teal);height:10px;margin-top:-5px}
+.paso.nuevo{margin-left:8px}
+.cap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.cap-acto{font-size:12px;font-weight:600;color:var(--teal-osc);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.cap h2{font-size:24px;line-height:1.25;font-weight:600;margin-bottom:12px}
+.cap-texto{font-size:16px;line-height:1.65}
+.cap-texto b{color:var(--teal-osc);font-weight:600}
+.defs-cap{margin-top:18px;background:var(--blanco);border:1px solid var(--linea);border-radius:var(--radio);padding:10px 14px 12px}
+.defs-cap summary{cursor:pointer;font-weight:600;font-size:13px}
+.cap-puente{margin-top:18px;padding-left:12px;border-left:3px solid var(--turq);color:var(--texto2);font-size:14px}
+.cap-puente span{display:block;margin-bottom:2px;font-size:11px;font-weight:600;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}
+.cap-card{height:auto;padding:14px}
+.cap-card .body{flex:none;height:380px}
+.cap-card .body.auto{height:auto}
+.cap-card .ficha{margin:0}
+.hist-nav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn[disabled]:hover{background:var(--blanco)}
+
+@media (max-width:900px){
+  .cap{grid-template-columns:1fr;gap:16px}
+  .cap-card .body{height:300px}
+}
 @media (max-width:1100px){
   body.cat-abierto{padding-right:0}
   .drawer{width:min(340px,100%)}
 }
 @media (max-width:760px){
-  .top,.filtros{padding-left:16px;padding-right:16px}
+  .top,.filtros,.vistas-barra{padding-left:16px;padding-right:16px}
+  .mosaico,.historia{padding-left:16px;padding-right:16px}
+  .pie{margin-left:16px;margin-right:16px}
   .tablero{padding-left:8px;padding-right:8px}
   .filtros-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lupa-campos{grid-template-columns:1fr}

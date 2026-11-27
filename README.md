@@ -34,6 +34,11 @@ HTML + Chart.js + GridStack, sin build. Abrí `docs/index.html` con doble clic, 
 python -m http.server 8765 --directory docs
 ```
 
+- **Tres vistas** (selector arriba de los filtros; los filtros valen para las tres, y `#mosaico` o `#historia/5` abren directo una vista o capítulo):
+  - **Tablero**: armás tu propia disposición, como se describe abajo.
+  - **Mosaico**: todas las piezas como baldosas iguales, ordenadas por acto y numeradas; un clic abre esa pieza en la historia.
+  - **Historia**: un gráfico por vez, en 5 actos y 15 capítulos (la foto → quién se atrasa → el paso del tiempo → quiénes quedan afuera → límites). Cada capítulo tiene un texto que se arma con los datos y los filtros activos, las definiciones que hacen falta y un "Y entonces…" que lleva a la pregunta siguiente. Se navega con los botones o con `←` / `→`.
+- **Definiciones**: botón en el encabezado con el glosario (mora, situación BCRA, mediana, pesos reales…). Cada tarjeta del tablero tiene un `?` que abre primero las definiciones de esa pieza.
 - **Catálogo**: menú con las piezas que todavía no están en pantalla. Arrastrá una al tablero o hacé clic para sumarla; para quitar una tarjeta, arrastrala hasta el catálogo (o usá su ×).
 - **Tarjetas**: se mueven agarrando el título, se redimensionan desde la esquina y se quitan con la ×. La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
 - **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.

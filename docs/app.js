@@ -229,6 +229,7 @@ const grid = GridStack.init({
 }, '#grid');
 const charts = {};
 let cargando = true;
+let vista = 'tablero', cap = 0; // vista activa y capítulo de la historia
 
 const elDe = id => grid.engine.nodes.find(n => n.id === id)?.el;
 const presentes = () => grid.engine.nodes.map(n => n.id);
@@ -270,14 +271,14 @@ function deshacer() {
 }
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
-  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden) return; // al escribir queda el deshacer nativo
+  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden || !elDefs.hidden) return; // al escribir queda el deshacer nativo
   e.preventDefault();
   deshacer();
 });
 
 function tarjeta(d) {
   return `<div class="card ${d.kind === 'kpi' ? 'kpi-card' : ''}">
-    <div class="card-h"><span class="grip">${ICO.grip}</span><h3>${esc(d.titulo)}</h3><button class="x" type="button" aria-label="Quitar ${esc(d.titulo)} de la pantalla" title="Quitar">×</button></div>
+    <div class="card-h"><span class="grip">${ICO.grip}</span><h3>${esc(d.titulo)}</h3><button class="ayuda" type="button" aria-label="Definiciones de ${esc(d.titulo)}" title="¿Qué significa?">?</button><button class="x" type="button" aria-label="Quitar ${esc(d.titulo)} de la pantalla" title="Quitar">×</button></div>
     ${d.kind === 'kpi' ? '' : `<p class="sub">${esc(d.desc)}</p>`}<div class="body"></div><p class="foot"></p></div>`;
 }
 function agregar(id, pos = {}) {
@@ -287,20 +288,22 @@ function agregar(id, pos = {}) {
   dibujar(id);
 }
 const vacio = () => '<div class="vacio"><p>Hay menos de 30 personas con estos filtros, así que no se muestran datos para cuidar la privacidad.</p><button class="btn chico" type="button" data-act="limpiar">Quitar filtros</button></div>';
-function dibujar(id) {
-  const d = W[id], el = elDe(id); if (!el) return;
-  const body = $('.body', el), foot = $('.foot', el);
-  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+// pinta una pieza en cualquier contenedor; `clave` identifica su gráfico ('m:' mosaico, 's:' historia, sin prefijo = tablero)
+function pintar(d, body, foot, clave) {
+  if (charts[clave]) { charts[clave].destroy(); delete charts[clave]; }
   if (d.kind === 'kpi' || d.kind === 'html') { body.innerHTML = d.render() || vacio(); foot.textContent = ''; return; }
   const s = d.spec();
   if (!s) { body.innerHTML = vacio(); foot.textContent = ''; return; }
   body.innerHTML = '<div class="chartbox"><canvas role="img"></canvas></div>';
   const cv = $('canvas', body);
   cv.setAttribute('aria-label', `${d.titulo}. ${s.resumen}`);
-  charts[id] = new Chart(cv, s.chart);
+  charts[clave] = new Chart(cv, s.chart);
   foot.textContent = s.foot;
 }
-const dibujarTodo = () => { presentes().forEach(dibujar); resumen(); programar(); };
+function dibujar(id) { const el = elDe(id); if (el) pintar(W[id], $('.body', el), $('.foot', el), id); }
+const limpiarCharts = pre => Object.keys(charts).filter(k => k.startsWith(pre)).forEach(k => { charts[k].destroy(); delete charts[k]; });
+const repintarVista = () => { if (vista === 'mosaico') pintarMosaico(); else if (vista === 'historia') pintarHistoria(); };
+const dibujarTodo = () => { presentes().forEach(dibujar); repintarVista(); resumen(); programar(); };
 
 grid.on('change', () => { guardarLayout(); programar(); });
 grid.on('added', () => { if (!cargando) { guardarLayout(); refrescarCatalogo(); programar(); } });
@@ -315,8 +318,10 @@ grid.on('dropped', (_e, _prev, nuevo) => {
 $('#grid').addEventListener('click', e => {
   const x = e.target.closest('.x');
   if (x) { grid.removeWidget(x.closest('.grid-stack-item')); return; }
-  if (e.target.closest('[data-act=limpiar]')) limpiar();
+  const q = e.target.closest('.ayuda');
+  if (q) abrirDefs(termsDe(q.closest('.grid-stack-item').gridstackNode.id));
 });
+document.addEventListener('click', e => { if (e.target.closest('[data-act=limpiar]')) limpiar(); });
 function destacar(id) { const el = elDe(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const c = $('.card', el); c.classList.add('pulso'); setTimeout(() => c.classList.remove('pulso'), 2200); }
 
 /* ---------- filtros ---------- */
@@ -408,7 +413,154 @@ $('#lupa-q').addEventListener('input', e => {
 });
 $('#lupa-limpiar').addEventListener('click', () => { DIMS.forEach(d => (lf[d] = T)); $('#lupa-q').value = ''; pintarLupa(); });
 $('#lupa-aplicar').addEventListener('click', () => { DIMS.forEach(d => (filters[d] = lf[d])); sincronizarFiltros(); dibujarTodo(); cerrarLupa(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!lupa.hidden) cerrarLupa(); else if (!drawer.hidden) abrirCatalogo(false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!lupa.hidden) cerrarLupa(); else if (!elDefs.hidden) elDefs.hidden = true; else if (!drawer.hidden) abrirCatalogo(false); } });
+
+/* ---------- definiciones ---------- */
+const DEFS = {
+  muestra: ['Muestra', '50.000 personas humanas de CABA elegidas al azar de la Central de Deudores y seguidas durante 24 meses (oct-2024 a sep-2026). Sirve para estimar cómo es el total.'],
+  cendeu: ['Central de Deudores (CENDEU)', 'Registro del BCRA donde los bancos y otras entidades informan, mes a mes, qué deudas tiene cada persona y cómo las paga.'],
+  situacion: ['Situación BCRA', 'Califica el atraso de una deuda: 1 normal (hasta 31 días), 2 riesgo bajo (hasta 90), 3 riesgo medio (hasta 180), 4 riesgo alto (hasta un año) y 5 irrecuperable (más de un año). Si la persona tiene varias deudas, se toma la peor.'],
+  mora: ['Mora', 'Persona cuya peor situación en el mes es 3 o más: más de 90 días de atraso. El porcentaje se calcula sobre todas las personas del grupo, tengan deuda o no.'],
+  sin_deuda: ['Con deuda y sin deuda hoy', 'Con deuda: tiene al menos una deuda informada en sep-2026. Sin deuda hoy no quiere decir que no necesite crédito: puede ser que no acceda a él.'],
+  mediana: ['Mediana', 'El valor del medio: la mitad de las personas está por debajo y la otra mitad por encima. A diferencia del promedio, no la distorsionan unas pocas deudas enormes.'],
+  real: ['Pesos reales y nominales', 'Nominal es el monto en pesos de cada mes. Real es ese mismo monto llevado a pesos de sep-2026 con el IPC, para comparar sin que la inflación confunda.'],
+  entidad: ['Entidad', 'Banco, financiera, fintech u otra empresa que presta plata e informa la deuda al BCRA.'],
+  pts: ['Puntos porcentuales', 'La diferencia entre dos porcentajes: de 24 % a 26 % son 2 puntos.'],
+  persona_tipo: ['Persona tipo', 'Un perfil armado combinando filtros (edad, empleo, ingresos, vehículo). No es una persona real: muestra los datos agregados de todas las que cumplen ese perfil.'],
+  privacidad: ['Privacidad', `Solo se muestran datos agregados. Los grupos de menos de ${M.min_casos} personas no se muestran, para que nadie pueda ser identificado.`],
+};
+const elDefs = $('#defs');
+const defHtml = k => `<div class="def"><b>${DEFS[k][0]}</b>${DEFS[k][1]}</div>`;
+function abrirDefs(sel = []) {
+  const resto = Object.keys(DEFS).filter(k => !sel.includes(k));
+  $('#defs-lista').innerHTML = (sel.length ? `<h3 class="cat-grupo">Para esta pieza</h3>${sel.map(defHtml).join('')}<h3 class="cat-grupo">Las demás</h3>` : '') + resto.map(defHtml).join('');
+  elDefs.hidden = false; $('.modal-caja', elDefs).scrollTop = 0;
+}
+$('#btn-defs').addEventListener('click', () => abrirDefs());
+elDefs.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) { elDefs.hidden = true; $('#btn-defs').focus(); } });
+
+/* ---------- historia (capítulos) ----------
+   Cada capítulo toma una pieza del catálogo y le suma un texto que se arma con los datos filtrados,
+   las definiciones que hacen falta y un puente hacia la pregunta siguiente. */
+const b = t => `<b>${t}</b>`;
+const pts = x => Math.abs(x).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+const con = (dim, v) => `${DIM_LABEL[dim].toLowerCase()} «${esc(v)}»`;
+function extremos(dim, fn) {
+  const s = porDim(dim); if (!s || s.ok.length < 2) return null;
+  // los grupos «Sin dato» / «Revisar» son de calidad de datos: no cuentan como una conclusión
+  const v = s.ok.filter(f => !/sin dato|revisar/i.test(f.v)).map(f => ({ v: f.v, x: fn(f.r) })).sort((p, q) => q.x - p.x);
+  return v.length < 2 ? null : { alto: v[0], bajo: v[v.length - 1] };
+}
+const moraTxt = (dim, intro) => () => { const e = extremos(dim, moraPct); return e && `${intro} Con ${con(dim, e.alto.v)}, ${b(fmtP(e.alto.x))} está en mora; con ${con(dim, e.bajo.v)}, ${b(fmtP(e.bajo.x))}. Son ${b(pts(e.alto.x - e.bajo.x) + ' puntos')} de diferencia.`; };
+const inclTxt = (dim, intro) => () => { const e = extremos(dim, deudaPct); return e && `${intro} Con ${con(dim, e.alto.v)}, ${b(fmtP(e.alto.x, 0))} tiene alguna deuda; con ${con(dim, e.bajo.v)}, ${b(fmtP(e.bajo.x, 0))}. Quedar afuera del crédito no es parejo.`; };
+const serieTxt = (campo, que) => () => {
+  const a = serieActual(); if (!a) return '';
+  const { s } = a, m = s.meses, v = m.map(x => (x[campo] / s.n) * 100), u = v.length - 1, mx = v.indexOf(Math.max(...v));
+  return `${que} pasó de ${b(fmtP(v[0]))} en ${mesLabel(m[0].periodo)} a ${b(fmtP(v[u]))} en ${mesLabel(m[u].periodo)} (${delta(v[u] - v[0])} puntos). `
+    + (mx === u ? 'Es el valor más alto de los 24 meses.' : `El máximo fue en ${mesLabel(m[mx].periodo)}, con ${fmtP(v[mx])}.`) + (activos().length ? ` Datos de: ${esc(a.label)}.` : '');
+};
+const ACTOS = [
+  { t: 'La foto', d: 'Primero, quiénes son y cuánto deben.' },
+  { t: '¿Quién se atrasa?', d: 'Ahora, quiénes tienen más chances de caer en mora.' },
+  { t: 'El paso del tiempo', d: 'Hasta acá vimos septiembre de 2026. ¿Cómo llegamos?' },
+  { t: 'Quiénes quedan afuera', d: 'Lo opuesto a la mora: la gente que no accede al crédito.' },
+  { t: 'Antes de concluir', d: 'Qué dicen y qué no dicen estos números.' },
+];
+const CAPS = [
+  { a: 0, w: 'ficha', t: 'Así se ve la muestra', terms: ['muestra', 'cendeu', 'persona_tipo'], puente: 'Para entender estos números, miremos cómo se reparten las personas según su situación.',
+    texto: () => { const r = rowFor(); return r && `Esta es la historia de ${b(fmtN(r.n))} personas ${activos().length ? 'con el perfil que elegiste' : 'de CABA'} que figuran en la Central de Deudores del BCRA, seguidas durante 24 meses. En septiembre de 2026, ${b(fmtP(deudaPct(r), 0))} tiene alguna deuda y ${b(fmtP(moraPct(r)))} está en mora. Vamos de lo general a lo particular: cuánto se debe, quién se atrasa, cómo cambió y quién queda afuera.`; } },
+  { a: 0, w: 'situaciones', terms: ['situacion', 'mora', 'sin_deuda'], puente: 'Ya sabemos cuántos deben. ¿Y cuánto debe cada uno?',
+    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; return `${b(fmtP(((r.n - r.con_deuda) / r.n) * 100, 0))} no tiene deuda hoy. De quienes sí deben, ${b(fmtP((r.situaciones[0] / r.con_deuda) * 100, 0))} está al día (situación 1). El resto se atrasa: desde la situación 3 se cuenta como mora, y eso es ${b(fmtP(moraPct(r)))} del total.`; } },
+  { a: 0, w: 'hist_deuda', terms: ['mediana', 'real'], puente: 'Falta un dato de la foto: con cuántas entidades se reparte esa deuda.',
+    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const i = r.hist_deuda.indexOf(Math.max(...r.hist_deuda)); return `La deuda típica (la mediana) es ${b(fmtM(r.mediana_real))}, en pesos de sep-2026: la mitad de quienes deben tiene menos que eso y la otra mitad más. El tramo con más personas es el de ${b(M.etiquetas_deuda[i])}.`; } },
+  { a: 0, w: 'entidades', terms: ['entidad', 'mediana'], puente: 'Con la foto completa, vamos a la pregunta clave: ¿quién se atrasa?',
+    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const dos = ((r.con_deuda - r.entidades[0]) / r.con_deuda) * 100, m = r.mediana_entidades; return `La mitad de quienes deben tiene deuda en ${b(m.toLocaleString('es-AR') + (m === 1 ? ' entidad' : ' entidades'))} o menos, y ${b(fmtP(dos, 0))} debe en 2 o más.`; } },
+  { a: 1, w: 'mora_edad', terms: ['mora', 'pts'], puente: 'La edad es una pista. Sigamos con el tipo de empleo.',
+    texto: moraTxt('edad', 'Primera pista: la edad.') },
+  { a: 1, w: 'mora_empleo', terms: ['mora', 'pts'], puente: '¿Y los ingresos? Veamos si ordenan el mapa.',
+    texto: moraTxt('empleo', 'Segunda pista: de qué vive cada persona.') },
+  { a: 1, w: 'mora_ingresos', terms: ['mora', 'pts'], puente: 'Falta una señal más: si la persona figura con vehículo.',
+    texto: moraTxt('ingresos', 'Tercera pista: cuánto gana.') },
+  { a: 1, w: 'mora_vehiculo', terms: ['mora', 'pts'], puente: 'Esto fue una foto de septiembre de 2026. Ahora, la película: ¿cómo llegamos hasta acá?',
+    texto: moraTxt('vehiculo', 'Cuarta pista: el vehículo.') },
+  { a: 2, w: 'serie_con_deuda', terms: ['sin_deuda'], puente: 'Más gente con deuda no siempre es peor. Veamos si también cambió la mora.',
+    texto: serieTxt('con_deuda', 'El porcentaje de personas con deuda') },
+  { a: 2, w: 'serie_mora', terms: ['mora', 'pts'], puente: 'Y los montos: ¿crecieron más o menos que los precios?',
+    texto: serieTxt('en_mora', 'El porcentaje de personas en mora') },
+  { a: 2, w: 'serie_deuda', terms: ['mediana', 'real'], puente: 'Hasta acá miramos a quienes tienen deuda. ¿Y quienes no la tienen?',
+    texto: () => {
+      const a = serieActual(); if (!a) return '';
+      const m = a.s.meses, p = m[0], u = m[m.length - 1]; if (!p.mediana_nominal || !p.mediana_real) return '';
+      const cr = (x1, x0) => delta((x1 / x0 - 1) * 100) + '%';
+      return `En pesos de cada mes, la deuda mediana pasó de ${b(fmtM(p.mediana_nominal))} a ${b(fmtM(u.mediana_nominal))} (${cr(u.mediana_nominal, p.mediana_nominal)}). Pero esos pesos valen cada vez menos: en pesos de sep-2026 pasó de ${b(fmtM(p.mediana_real))} a ${b(fmtM(u.mediana_real))} (${cr(u.mediana_real, p.mediana_real)}). La diferencia entre las dos líneas es la inflación.`;
+    } },
+  { a: 3, w: 'inclusion_edad', terms: ['sin_deuda', 'pts'], puente: 'Veamos si pasa lo mismo según el tipo de empleo.',
+    texto: inclTxt('edad', 'Mirá ahora al otro lado.') },
+  { a: 3, w: 'inclusion_empleo', terms: ['sin_deuda'], puente: 'Y por último, los ingresos.',
+    texto: inclTxt('empleo', 'Según de qué vive cada persona.') },
+  { a: 3, w: 'inclusion_ingresos', terms: ['sin_deuda'], puente: 'Para cerrar: qué cuidados hay que tener con todo esto.',
+    texto: inclTxt('ingresos', 'Y según cuánto gana.') },
+  { a: 4, w: 'limites', terms: ['muestra', 'privacidad', 'pts'], puente: '',
+    texto: () => 'Llegaste al final del recorrido. Antes de sacar conclusiones, mirá qué mide cada número y qué no dice: ahí está la diferencia entre ver un dato y entenderlo.' },
+];
+// las cifras clave comparten capítulo con la ficha; el resto de las piezas tiene el suyo
+const capDe = id => Math.max(0, CAPS.findIndex(c => c.w === id));
+const KT = { kpi_personas: ['muestra'], kpi_mora: ['mora', 'pts'], kpi_deuda: ['mediana', 'real'], kpi_entidades: ['entidad', 'mediana'], kpi_con_deuda: ['sin_deuda'] };
+const termsDe = id => KT[id] || CAPS[capDe(id)].terms;
+
+function pintarHistoria() {
+  limpiarCharts('s:');
+  const c = CAPS[cap], d = W[c.w];
+  $('#hist-prog').innerHTML = CAPS.map((x, i) => `<button type="button" class="paso${i === cap ? ' on' : i < cap ? ' hecho' : ''}${i && CAPS[i - 1].a !== x.a ? ' nuevo' : ''}" data-cap="${i}" title="${esc(W[x.w].titulo)}" aria-label="Capítulo ${i + 1}: ${esc(W[x.w].titulo)}"${i === cap ? ' aria-current="step"' : ''}></button>`).join('');
+  $('#cap-acto').textContent = `Acto ${c.a + 1} · ${ACTOS[c.a].t} · capítulo ${cap + 1} de ${CAPS.length}`;
+  $('#cap-titulo').textContent = c.t || d.titulo;
+  $('#cap-texto').innerHTML = c.texto() || ACTOS[c.a].d;
+  $('#cap-defs').innerHTML = `<details class="defs-cap" open><summary>Para entender esto</summary>${c.terms.map(defHtml).join('')}</details>`;
+  $('#cap-puente').innerHTML = c.puente ? `<span>Y entonces…</span>${c.puente}` : '';
+  const body = $('#cap-body');
+  body.classList.toggle('auto', d.kind === 'html');
+  pintar(d, body, $('#cap-foot'), 's:' + d.id);
+  $('#cap-ant').disabled = cap === 0;
+  $('#cap-sig').textContent = cap === CAPS.length - 1 ? 'Ver el mosaico' : 'Siguiente →';
+}
+
+/* ---------- mosaico ---------- */
+function pintarMosaico() {
+  limpiarCharts('m:');
+  const tile = (id, n) => `<article class="tile${W[id].kind === 'kpi' ? ' kpi-card' : ''}" tabindex="0" role="button" data-w="${id}" data-cap="${capDe(id)}" aria-label="Abrir en la historia: ${esc(W[id].titulo)}">${n ? `<span class="tile-n">${n}</span>` : ''}<h3>${esc(W[id].titulo)}</h3><div class="body"></div><p class="foot"></p></article>`;
+  $('#v-mosaico').innerHTML = `<h2 class="mos-acto">Cifras clave</h2><div class="mos-grid">${Object.values(W).filter(d => d.kind === 'kpi').map(d => tile(d.id)).join('')}</div>`
+    + ACTOS.map((a, i) => `<h2 class="mos-acto"><small>Acto ${i + 1}</small>${a.t}</h2><p class="mos-intro">${a.d}</p><div class="mos-grid">${CAPS.map((c, j) => (c.a === i ? tile(c.w, j + 1) : '')).join('')}</div>`).join('');
+  document.querySelectorAll('#v-mosaico .tile').forEach(t => {
+    const d = W[t.dataset.w], body = $('.body', t);
+    if (d.kind === 'html') { body.classList.add('auto'); body.innerHTML = `<p class="desc">${esc(d.desc)}</p>`; } else pintar(d, body, $('.foot', t), 'm:' + d.id);
+  });
+}
+const abrirTile = t => mostrarVista('historia', +t.dataset.cap);
+$('#v-mosaico').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t && !e.target.closest('[data-act]')) abrirTile(t); });
+$('#v-mosaico').addEventListener('keydown', e => { const t = e.target.closest('.tile'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirTile(t); } });
+
+/* ---------- vistas ---------- */
+const VISTAS = { tablero: '#v-tablero', mosaico: '#v-mosaico', historia: '#v-historia' };
+function mostrarVista(v, c) {
+  vista = v; if (c != null) cap = Math.max(0, Math.min(CAPS.length - 1, c));
+  Object.keys(VISTAS).forEach(k => ($(VISTAS[k]).hidden = k !== v));
+  document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  $('#btn-cat').hidden = $('#btn-reset').hidden = v !== 'tablero'; // el catálogo y restablecer son del tablero
+  if (v !== 'tablero') abrirCatalogo(false); else setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+  limpiarCharts('m:'); limpiarCharts('s:');
+  repintarVista();
+  history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#' + v + (v === 'historia' ? '/' + (cap + 1) : ''));
+  window.scrollTo(0, 0);
+}
+document.querySelector('.vistas').addEventListener('click', e => { const x = e.target.closest('button'); if (x) mostrarVista(x.dataset.vista); });
+$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) mostrarVista('historia', +x.dataset.cap); });
+$('#cap-ant').addEventListener('click', () => mostrarVista('historia', cap - 1));
+$('#cap-sig').addEventListener('click', () => (cap === CAPS.length - 1 ? mostrarVista('mosaico') : mostrarVista('historia', cap + 1)));
+document.addEventListener('keydown', e => { // ← y → pasan de capítulo
+  if (vista !== 'historia' || e.ctrlKey || e.metaKey || e.altKey || !lupa.hidden || !elDefs.hidden || e.target.closest?.('select,input,textarea')) return;
+  if (e.key === 'ArrowRight' && cap < CAPS.length - 1) mostrarVista('historia', cap + 1);
+  else if (e.key === 'ArrowLeft' && cap > 0) mostrarVista('historia', cap - 1);
+});
 
 /* ---------- arranque ---------- */
 function cargarLayout(lista) {
@@ -419,9 +571,10 @@ function cargarLayout(lista) {
   lista.filter(i => W[i.id]).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => agregar(i.id, i));
   grid.batchUpdate(false);
   cargando = false;
-  guardarLayout(); catalogo(); resumen();
+  guardarLayout(); catalogo(); resumen(); repintarVista();
 }
 armarFiltros(); sincronizarFiltros();
 cargarLayout(guardado() || DEFAULT);
 ultimo = snap(); colUltimo = grid.getColumn(); // estado inicial: a partir de acá se puede deshacer
+{ const [v, c] = location.hash.slice(1).split('/'); if (Object.hasOwn(VISTAS, v)) mostrarVista(v, (+c || 1) - 1); } // enlace directo: #mosaico, #historia/5
 })();

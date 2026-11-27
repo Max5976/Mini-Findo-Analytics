@@ -24,6 +24,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
       Lupa
     </button>
+    <button class="btn" id="btn-defs" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4zM5 16a4 4 0 0 1 4-4h10"/></svg>
+      Definiciones
+    </button>
     <button class="btn primario" id="btn-cat" type="button" aria-expanded="false" aria-controls="drawer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
       Catálogo
@@ -32,19 +36,52 @@
   </nav>
 </header>
 
+<div class="vistas-barra">
+  <div class="vistas" role="group" aria-label="Vista">
+    <button type="button" data-vista="tablero" class="on" aria-pressed="true">Tablero</button>
+    <button type="button" data-vista="mosaico" aria-pressed="false">Mosaico</button>
+    <button type="button" data-vista="historia" aria-pressed="false">Historia</button>
+  </div>
+  <p class="vistas-ayuda"><b>Tablero:</b> armalo a tu gusto · <b>Mosaico:</b> todo de un vistazo · <b>Historia:</b> un gráfico por vez, en orden</p>
+</div>
+
 <section class="filtros" aria-label="Filtros">
   <div class="filtros-campos" id="filtros"></div>
   <p class="resumen" id="resumen" aria-live="polite"></p>
 </section>
 
-<main class="tablero">
+<main class="tablero" id="v-tablero">
   <div class="grid-stack" id="grid"></div>
-  <p class="pie">
-    Muestra aleatoria de 50.000 personas de CABA, de octubre de 2024 a septiembre de 2026 · Fuente: Central de Deudores del BCRA (CENDEU) e INDEC ·
-    Solo datos agregados: ningún dato identifica a una persona y los grupos con menos de 30 casos no se muestran.
-    Tip: con <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshacés el último cambio.
-  </p>
 </main>
+
+<section class="mosaico" id="v-mosaico" aria-label="Mosaico de gráficos" hidden></section>
+
+<section class="historia" id="v-historia" aria-label="Historia de los datos" hidden>
+  <div class="hist-prog" id="hist-prog" role="group" aria-label="Capítulos"></div>
+  <article class="cap">
+    <div class="cap-izq">
+      <p class="cap-acto" id="cap-acto"></p>
+      <h2 id="cap-titulo"></h2>
+      <p class="cap-texto" id="cap-texto"></p>
+      <div id="cap-defs"></div>
+      <div class="cap-puente" id="cap-puente"></div>
+    </div>
+    <div class="card cap-card">
+      <div class="body" id="cap-body"></div>
+      <p class="foot" id="cap-foot"></p>
+    </div>
+  </article>
+  <div class="hist-nav">
+    <button class="btn" id="cap-ant" type="button">← Anterior</button>
+    <button class="btn primario" id="cap-sig" type="button">Siguiente →</button>
+  </div>
+</section>
+
+<p class="pie">
+  Muestra aleatoria de 50.000 personas de CABA, de octubre de 2024 a septiembre de 2026 · Fuente: Central de Deudores del BCRA (CENDEU) e INDEC ·
+  Solo datos agregados: ningún dato identifica a una persona y los grupos con menos de 30 casos no se muestran.
+  Tip: con <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshacés el último cambio; en la historia, <kbd>←</kbd> y <kbd>→</kbd> pasan de capítulo.
+</p>
 
 <aside id="drawer" class="drawer" aria-label="Catálogo de gráficos" hidden>
   <div class="drawer-h">
@@ -77,6 +114,20 @@
       <button class="btn suave" id="lupa-limpiar" type="button">Limpiar perfil</button>
       <button class="btn primario" id="lupa-aplicar" type="button">Ver este perfil en el tablero</button>
     </div>
+  </div>
+</div>
+
+<div id="defs" class="modal" hidden>
+  <div class="modal-fondo" data-cerrar></div>
+  <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="defs-t">
+    <div class="modal-h">
+      <div>
+        <h2 id="defs-t">Definiciones</h2>
+        <p>Las palabras que aparecen en el tablero, explicadas simple.</p>
+      </div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar definiciones">×</button>
+    </div>
+    <div class="defs-lista" id="defs-lista"></div>
   </div>
 </div>
 
