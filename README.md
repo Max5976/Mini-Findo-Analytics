@@ -34,8 +34,9 @@ HTML + Chart.js + GridStack, sin build. Abrí `docs/index.html` con doble clic, 
 python -m http.server 8765 --directory docs
 ```
 
-- **Catálogo**: menú con todas las piezas. Arrastrá una al tablero o hacé clic para sumarla o quitarla.
+- **Catálogo**: menú con las piezas que todavía no están en pantalla. Arrastrá una al tablero o hacé clic para sumarla; para quitar una tarjeta, arrastrala hasta el catálogo (o usá su ×).
 - **Tarjetas**: se mueven agarrando el título, se redimensionan desde la esquina y se quitan con la ×. La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
+- **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
 - **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
 
 ### Publicar en GitHub Pages

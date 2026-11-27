@@ -42,6 +42,7 @@
   <p class="pie">
     Muestra aleatoria de 50.000 personas de CABA, de octubre de 2024 a septiembre de 2026 · Fuente: Central de Deudores del BCRA (CENDEU) e INDEC ·
     Solo datos agregados: ningún dato identifica a una persona y los grupos con menos de 30 casos no se muestran.
+    Tip: con <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshacés el último cambio.
   </p>
 </main>
 
@@ -49,7 +50,7 @@
   <div class="drawer-h">
     <div>
       <h2>Catálogo</h2>
-      <p>Arrastrá una pieza al tablero o hacé clic para sumarla o quitarla.</p>
+      <p>Arrastrá una pieza al tablero o hacé clic para sumarla. Para quitar una tarjeta, arrastrala hasta acá.</p>
     </div>
     <button class="cerrar" id="cat-cerrar" type="button" aria-label="Cerrar catálogo">×</button>
   </div>
@@ -78,6 +79,8 @@
     </div>
   </div>
 </div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/chart.umd.js"></script>
 <script src="vendor/gridstack-all.js"></script>

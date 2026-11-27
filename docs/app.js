@@ -223,7 +223,7 @@ const guardado = () => { try { return JSON.parse(localStorage.getItem(LS)); } ca
 const guardar = v => { try { v === null ? localStorage.removeItem(LS) : localStorage.setItem(LS, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 
 const grid = GridStack.init({
-  column: 12, cellHeight: 84, margin: 8, float: false, acceptWidgets: '.cat-item',
+  column: 12, cellHeight: 84, margin: 8, float: false, acceptWidgets: '.cat-item', removable: '#drawer',
   draggable: { handle: '.card-h' }, resizable: { handles: 'se' },
   columnOpts: { breakpoints: [{ w: 700, c: 1 }] },
 }, '#grid');
@@ -234,6 +234,46 @@ const elDe = id => grid.engine.nodes.find(n => n.id === id)?.el;
 const presentes = () => grid.engine.nodes.map(n => n.id);
 // solo se guarda la disposición de escritorio (12 columnas); en celular las piezas se apilan
 function guardarLayout() { if (!cargando && grid.getColumn() === 12) guardar(grid.save(false).map(({ id, x, y, w, h }) => ({ id, x, y, w, h }))); }
+
+/* ---------- deshacer (Ctrl+Z) ----------
+   Cada cambio (mover, redimensionar, agregar, quitar, filtrar, restablecer) guarda el estado anterior.
+   Los eventos se juntan en uno solo (150 ms) para que soltar una pieza cuente como un único paso. */
+const historial = [];
+let ultimo = null, temporizador = null, avisoT = null;
+const snap = () => JSON.stringify({ l: grid.save(false).map(({ id, x, y, w, h }) => ({ id, x, y, w, h })), f: { ...filters } });
+let colUltimo = null;
+function registrar() {
+  if (cargando || ultimo === null) return;
+  const s = snap();
+  if (s === ultimo) return;
+  // al cruzar el ancho de celular/escritorio las posiciones cambian solas y no son comparables: se empieza de cero
+  if (grid.getColumn() !== colUltimo) { historial.length = 0; ultimo = s; colUltimo = grid.getColumn(); return; }
+  historial.push(ultimo);
+  if (historial.length > 50) historial.shift();
+  ultimo = s;
+}
+function programar() { if (!cargando) { clearTimeout(temporizador); temporizador = setTimeout(registrar, 150); } }
+function aviso(texto) {
+  const el = $('#toast'); el.textContent = texto; el.classList.add('ver');
+  clearTimeout(avisoT); avisoT = setTimeout(() => el.classList.remove('ver'), 2000);
+}
+function deshacer() {
+  clearTimeout(temporizador); registrar(); // si había un cambio sin registrar todavía, entra primero
+  const previo = historial.pop();
+  if (!previo) return aviso('No hay nada para deshacer');
+  const { l, f } = JSON.parse(previo);
+  const mismoTablero = JSON.stringify(l) === JSON.stringify(JSON.parse(ultimo).l);
+  Object.assign(filters, f); sincronizarFiltros();
+  if (mismoTablero) dibujarTodo(); else cargarLayout(l);
+  ultimo = snap(); colUltimo = grid.getColumn();
+  aviso('Cambio deshecho · quedan ' + historial.length + ' para deshacer');
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
+  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden) return; // al escribir queda el deshacer nativo
+  e.preventDefault();
+  deshacer();
+});
 
 function tarjeta(d) {
   return `<div class="card ${d.kind === 'kpi' ? 'kpi-card' : ''}">
@@ -260,11 +300,11 @@ function dibujar(id) {
   charts[id] = new Chart(cv, s.chart);
   foot.textContent = s.foot;
 }
-const dibujarTodo = () => { presentes().forEach(dibujar); resumen(); };
+const dibujarTodo = () => { presentes().forEach(dibujar); resumen(); programar(); };
 
-grid.on('change', guardarLayout);
-grid.on('added', () => { if (!cargando) { guardarLayout(); refrescarCatalogo(); } });
-grid.on('removed', (_e, nodos) => { nodos.forEach(n => { charts[n.id]?.destroy(); delete charts[n.id]; }); if (!cargando) { guardarLayout(); refrescarCatalogo(); } });
+grid.on('change', () => { guardarLayout(); programar(); });
+grid.on('added', () => { if (!cargando) { guardarLayout(); refrescarCatalogo(); programar(); } });
+grid.on('removed', (_e, nodos) => { nodos.forEach(n => { charts[n.id]?.destroy(); delete charts[n.id]; }); if (!cargando) { guardarLayout(); refrescarCatalogo(); programar(); } });
 grid.on('dropped', (_e, _prev, nuevo) => {
   const id = nuevo.id || nuevo.el?.dataset.id;
   const { x, y } = nuevo;
@@ -300,21 +340,37 @@ $('#resumen').addEventListener('click', e => { const d = e.target.dataset.quitar
 const drawer = $('#drawer');
 function catalogo() {
   const on = new Set(presentes());
-  $('#catalogo').innerHTML = GRUPOS.map(g => `<h3 class="cat-grupo">${g}</h3>` + Object.values(W).filter(d => d.grupo === g).map(d =>
-    `<div class="cat-item ${on.has(d.id) ? 'on' : ''}" data-id="${d.id}" tabindex="0" role="button" aria-label="${on.has(d.id) ? 'Quitar' : 'Agregar'} ${esc(d.titulo)}">
-      <span class="ico">${ICO[d.ico]}</span><span><span class="t">${esc(d.titulo)}</span><br><span class="dsc">${esc(d.desc)}</span></span>
-      <span class="est">${on.has(d.id) ? '✓ En pantalla' : '+ Agregar'}</span></div>`).join('')).join('');
-  const libres = [...document.querySelectorAll('#catalogo .cat-item:not(.on)')];
+  // Solo se listan las piezas que NO están en pantalla; las visibles desaparecen del catálogo.
+  const html = GRUPOS.map(g => {
+    const libres = Object.values(W).filter(d => d.grupo === g && !on.has(d.id));
+    return !libres.length ? '' : `<h3 class="cat-grupo">${g}</h3>` + libres.map(d =>
+      `<div class="cat-item" data-id="${d.id}" tabindex="0" role="button" aria-label="Agregar ${esc(d.titulo)}">
+        <span class="ico">${ICO[d.ico]}</span><span><span class="t">${esc(d.titulo)}</span><br><span class="dsc">${esc(d.desc)}</span></span>
+        <span class="est">+ Agregar</span></div>`).join('');
+  }).join('');
+  $('#catalogo').innerHTML = html || '<p class="cat-vacio">Ya tenés todo en pantalla. Para quitar una tarjeta, arrastrala hasta acá o tocá su ×.</p>';
+  const libres = [...document.querySelectorAll('#catalogo .cat-item')];
   libres.forEach(el => { // GridStack lee el tamaño y el id del widget desde estos atributos
     const d = W[el.dataset.id];
     el.setAttribute('gs-id', d.id); el.setAttribute('gs-w', d.w); el.setAttribute('gs-h', d.h);
   });
   GridStack.setupDragIn(libres, { appendTo: 'body', helper: 'clone', handle: '.cat-item' });
 }
-const refrescarCatalogo = () => requestAnimationFrame(catalogo);
-function alternar(id) { presentes().includes(id) ? grid.removeWidget(elDe(id)) : agregar(id); }
-$('#catalogo').addEventListener('click', e => { const it = e.target.closest('.cat-item'); if (it) alternar(it.dataset.id); });
-$('#catalogo').addEventListener('keydown', e => { const it = e.target.closest('.cat-item'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar(it.dataset.id); } });
+const refrescarCatalogo = () => setTimeout(catalogo, 0);
+$('#catalogo').addEventListener('click', e => { const it = e.target.closest('.cat-item'); if (it) agregar(it.dataset.id); });
+$('#catalogo').addEventListener('keydown', e => { const it = e.target.closest('.cat-item'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); agregar(it.dataset.id); } });
+
+// Arrastrar una tarjeta hasta el catálogo la quita del tablero (GridStack: removable).
+// Si el catálogo está cerrado, se muestra mientras dura el arrastre y se esconde al soltar.
+let abiertoPorArrastre = false;
+grid.on('dragstart', () => {
+  drawer.classList.add('soltar');
+  if (drawer.hidden) { drawer.hidden = false; abiertoPorArrastre = true; }
+});
+grid.on('dragstop', () => {
+  drawer.classList.remove('soltar');
+  if (abiertoPorArrastre) { abiertoPorArrastre = false; setTimeout(() => { if (!document.body.classList.contains('cat-abierto')) drawer.hidden = true; }, 250); }
+});
 function abrirCatalogo(abrir) {
   drawer.hidden = !abrir; document.body.classList.toggle('cat-abierto', abrir);
   $('#btn-cat').setAttribute('aria-expanded', abrir);
@@ -367,4 +423,5 @@ function cargarLayout(lista) {
 }
 armarFiltros(); sincronizarFiltros();
 cargarLayout(guardado() || DEFAULT);
+ultimo = snap(); colUltimo = grid.getColumn(); // estado inicial: a partir de acá se puede deshacer
 })();
