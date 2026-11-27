@@ -1,9 +1,9 @@
 # pipeline.py
 from config import RUTA_SALIDA_JSON
-from 01_cendeu_ipc import cargar_y_preparar_ipc, resumir_cendeu_por_persona, transformar_cendeu_a_largo
-from 02_sociodemograficas import preparar_sociodemograficas
-from 03_cruzar_y_agregar import agregar_por_filtros, construir_base_persona
-from 04_exportar_json import exportar_json_dashboard
+from cendeu_ipc_01 import cargar_y_preparar_ipc, resumir_cendeu_por_persona, transformar_cendeu_a_largo
+from sociodemograficas_02 import preparar_sociodemograficas
+from cruzar_y_agregar_03 import agregar_por_filtros, construir_base_persona
+from exportar_json_04 import exportar_json_dashboard
 
 
 def construir_serie_mensual(largo_ipc):
