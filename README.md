@@ -23,8 +23,13 @@ Desde la raíz del proyecto:
 pip install pandas openpyxl
 python Backend/pipeline.py
 ```
+La primera línea sirve para descargar pandas (para analizar y manipular los datos) y openpxl (para leer los archivos de csv) 
 
-Genera `datos_dashboard.json` (raíz) y `docs/datos.js` (tablero web). Ninguno tiene filas de personas ni `idx`.
+Si esta no funciona, probar con esto en su lugar: ```python -m pip install --user pandas openpyxl --trusted-host pypi.org --trusted-host files.pythonhosted.org```
+
+Si la otra tampoco anda, podría ser un problema con pip. Probar ejecutar esto ántes: ```python -m ensurepip --upgrade```
+
+El comando en su conjunto genera `datos_dashboard.json` (raíz) y `docs/datos.js` (tablero web). Ninguno tiene filas de personas ni `idx`.
 
 ## Tablero web (`docs/`)
 
