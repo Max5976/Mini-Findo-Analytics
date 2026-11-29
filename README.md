@@ -43,7 +43,6 @@ python -m http.server 8765 --directory docs
 - **Historia**: botón "Historia" arriba de los filtros. Se ve como una presentación de diapositivas, una por categoría (la que tiene cifras clave se parte en dos: introducción y cifras, y después el gráfico), con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Se pasa con los botones, con los capítulos de arriba o con `←` / `→`; cada diapositiva entra con animación. `#historia/3` abre directo una diapositiva.
 - **Presentar**: desde la historia, lo mismo en pantalla completa para proyectar, empezando por la diapositiva que estés viendo. Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en una diapositiva.
 - **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
-- **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
 
 ### Publicar en GitHub Pages
 

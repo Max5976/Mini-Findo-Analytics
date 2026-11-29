@@ -20,7 +20,6 @@ const fmtN = n => (n == null ? '–' : nf.format(n));
 const fmtP = (x, d = 1) => (x == null ? '–' : x.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%');
 // los montos del backend vienen en miles de pesos de sep-2026
 const fmtM = v => (v == null ? '–' : v >= 1000 ? '$ ' + (v / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 }) + ' M' : '$ ' + nf.format(v) + ' mil');
-const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const key = f => DIMS.map(d => f[d]).join('|');
@@ -175,7 +174,7 @@ def('limites', GRUPOS[5], 'Límites y cuidados', 'Qué miden estos números y qu
   <li><b>Fallecidos:</b> el padrón marca a ${fmtN(M.fallecidos)} personas (${fmtP((M.fallecidos / total.n) * 100)}) como fallecidas. Se dejan en la muestra para mantener las 50.000 personas.</li>
   <li><b>Privacidad:</b> datos anonimizados y agregados. Los grupos con menos de ${M.min_casos} personas no se muestran.</li></ul>` });
 
-/* ---------- ficha de persona tipo (lupa) ---------- */
+/* ---------- ficha de persona tipo ---------- */
 function ficha(f) {
   const r = rowFor({}, f);
   const act = activos(f);
@@ -364,7 +363,7 @@ function deshacer() {
 }
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
-  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden || !pres.hidden) return; // al escribir queda el deshacer nativo
+  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !pres.hidden) return; // al escribir queda el deshacer nativo
   e.preventDefault();
   deshacer();
 });
@@ -486,35 +485,7 @@ $('#filtros').addEventListener('click', e => { if (e.target.id === 'f-limpiar') 
 $('#resumen').addEventListener('click', e => { const d = e.target.dataset.quitar; if (d) { filters[d] = T; sincronizarFiltros(); dibujarTodo(); } });
 $('#btn-reset').addEventListener('click', () => { guardar(null); cargarLayout(); limpiar(); });
 
-/* ---------- lupa ---------- */
-const lupa = $('#lupa'), lf = Object.fromEntries(DIMS.map(d => [d, T]));
-function pintarLupa() {
-  $('#lupa-campos').innerHTML = DIMS.map(d => `<div class="campo"><label for="l-${d}">${DIM_LABEL[d]}</label>
-    <select id="l-${d}" data-dim="${d}" class="${lf[d] !== T ? 'activo' : ''}">${opciones(d).map(v => `<option value="${esc(v)}" ${v === lf[d] ? 'selected' : ''}>${v === T ? 'Todos' : esc(v)}</option>`).join('')}</select></div>`).join('');
-  $('#lupa-ficha').innerHTML = ficha(lf);
-}
-function abrirLupa() { DIMS.forEach(d => (lf[d] = filters[d])); $('#lupa-q').value = ''; pintarLupa(); lupa.hidden = false; $('#lupa-q').focus(); }
-const cerrarLupa = () => { lupa.hidden = true; $('#btn-lupa').focus(); };
-$('#btn-lupa').addEventListener('click', abrirLupa);
-lupa.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) cerrarLupa(); });
-$('#lupa-campos').addEventListener('change', e => { const d = e.target.dataset.dim; if (d) { lf[d] = e.target.value; pintarLupa(); } });
-$('#lupa-q').addEventListener('input', e => {
-  const partes = e.target.value.split(',').map(norm).map(s => s.trim()).filter(s => s.length > 1);
-  DIMS.forEach(d => (lf[d] = T));
-  const hecho = new Set();
-  const modos = [(a, b2) => a === b2, (a, b2) => a.startsWith(b2), (a, b2) => b2.length > 2 && a.includes(b2)]; // primero lo más exacto
-  partes.forEach(p => {
-    for (const modo of modos) for (const d of DIMS) {
-      if (hecho.has(d)) continue;
-      const v = opciones(d).find(o => o !== T && modo(norm(o), p));
-      if (v) { lf[d] = v; hecho.add(d); return; }
-    }
-  });
-  pintarLupa();
-});
-$('#lupa-limpiar').addEventListener('click', () => { DIMS.forEach(d => (lf[d] = T)); $('#lupa-q').value = ''; pintarLupa(); });
-$('#lupa-aplicar').addEventListener('click', () => { DIMS.forEach(d => (filters[d] = lf[d])); sincronizarFiltros(); dibujarTodo(); cerrarLupa(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!lupa.hidden) cerrarLupa(); else if (!tip.hidden) ocultarTip(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tip.hidden) ocultarTip(); });
 
 /* ---------- historia ----------
    Un capítulo por categoría, en el orden del tablero y con las piezas que el usuario dejó (el núcleo siempre está).
@@ -592,7 +563,7 @@ $('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.pa
 $('#hist-ant').addEventListener('click', () => irCap(cap - 1));
 $('#hist-sig').addEventListener('click', () => (cap === slidesDe().length - 1 ? mostrarVista('tablero') : irCap(cap + 1)));
 document.addEventListener('keydown', e => { // ← y → pasan de diapositiva
-  if (vista !== 'historia' || !pres.hidden || !lupa.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select,input,textarea')) return;
+  if (vista !== 'historia' || !pres.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select,input,textarea')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); irCap(cap + 1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irCap(cap - 1); }
 });

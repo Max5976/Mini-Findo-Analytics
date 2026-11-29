@@ -20,10 +20,6 @@
     <p>Crédito e inclusión financiera · CABA · datos a septiembre de 2026</p>
   </div>
   <nav class="acciones" aria-label="Acciones del tablero">
-    <button class="btn" id="btn-lupa" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-      Lupa
-    </button>
     <button class="btn suave" id="btn-reset" type="button">Restablecer vista</button>
   </nav>
 </header>
@@ -78,29 +74,6 @@
     <button class="btn" id="pres-ant" type="button">← Anterior</button>
     <span class="pres-hint"><kbd>←</kbd> <kbd>→</kbd> o espacio para pasar · <kbd>Esc</kbd> para salir</span>
     <button class="btn primario" id="pres-sig" type="button">Siguiente →</button>
-  </div>
-</div>
-
-<div id="lupa" class="modal" hidden>
-  <div class="modal-fondo" data-cerrar></div>
-  <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="lupa-t">
-    <div class="modal-h">
-      <div>
-        <h2 id="lupa-t">Lupa de persona tipo</h2>
-        <p>Armá un perfil y mirá cómo le va a ese grupo. Son datos agregados, nunca de una persona real.</p>
-      </div>
-      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar lupa">×</button>
-    </div>
-    <label class="busca">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-      <input id="lupa-q" type="search" placeholder="Escribí un perfil. Ej.: 25-34, monotributo, hasta $500 mil" autocomplete="off">
-    </label>
-    <div class="lupa-campos" id="lupa-campos"></div>
-    <div id="lupa-ficha"></div>
-    <div class="modal-pie">
-      <button class="btn suave" id="lupa-limpiar" type="button">Limpiar perfil</button>
-      <button class="btn primario" id="lupa-aplicar" type="button">Ver este perfil en el tablero</button>
-    </div>
   </div>
 </div>
 

@@ -189,17 +189,8 @@ kbd{font:500 11px Poppins,system-ui,sans-serif;background:var(--blanco);border:1
 .cerrar{border:0;background:transparent;font-size:24px;line-height:1;color:var(--gris);cursor:pointer;width:32px;height:32px;border-radius:8px}
 .cerrar:hover{background:var(--fondo)}
 
-/* lupa */
-.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal-fondo{position:absolute;inset:0;background:rgba(30,42,68,.45)}
-.modal-caja{position:relative;background:var(--blanco);border-radius:16px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto}
-.modal-h{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--linea);position:sticky;top:0;background:var(--blanco);z-index:1}
-.modal-h h2{font-size:16px;font-weight:600}
-.modal-h p{font-size:12px;color:var(--texto2)}
-.busca{display:flex;align-items:center;gap:8px;margin:14px 16px 0;padding:8px 12px;border:1.5px solid var(--teal);border-radius:999px;color:var(--teal-osc)}
-.busca input{flex:1;border:0;outline:0;background:transparent;color:var(--navy);min-width:0}
-.lupa-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 16px}
-.ficha{margin:0 16px 8px;padding:14px;background:var(--fondo);border-radius:12px}
+/* ficha del perfil */
+.ficha{margin:0 0 8px;padding:14px;background:var(--fondo);border-radius:12px}
 .ficha h3{font-size:13px;font-weight:600;margin-bottom:8px}
 .ficha-n{font-size:30px;font-weight:600;line-height:1.1}
 .ficha-n small{font-size:13px;font-weight:400;color:var(--texto2)}
@@ -213,7 +204,6 @@ kbd{font:500 11px Poppins,system-ui,sans-serif;background:var(--blanco);border:1
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--texto2)}
 .leyenda i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 .aviso{padding:12px;border-radius:10px;background:#FFF4E0;color:#7a4b00;font-size:13px}
-.modal-pie{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
 
 @media (max-width:900px){
   .pres-slide{padding:16px 20px}
@@ -228,7 +218,6 @@ kbd{font:500 11px Poppins,system-ui,sans-serif;background:var(--blanco);border:1
   .historia{padding-left:16px;padding-right:16px}
   .pie{margin-left:16px;margin-right:16px}
   .filtros-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .lupa-campos{grid-template-columns:1fr}
   .logo{height:30px}
   .cat-h h2{font-size:18px}
   .hcap h2{font-size:24px}
