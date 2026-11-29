@@ -132,18 +132,26 @@ function porDim(dim) {
   const filas = ORD[dim].filter(v => EXISTE[dim].has(v)).map(v => ({ v, r: rowFor({ [dim]: v }) }));
   return { base, ok: filas.filter(f => f.r), ocultos: filas.filter(f => !f.r).map(f => f.v) };
 }
-const moraDim = dim => ({ spec() {
+const moraDim = (dim, numeros = false) => ({ spec() {
   const s = porDim(dim); if (!s) return null;
-  const hz = horizontalDim(dim), ok = s.ok, ref = moraPct(s.base);
+  const hz = horizontalDim(dim), ok = s.ok;
+  const alClic = v => { filters[dim] = filters[dim] === v ? T : v; sincronizarFiltros(); dibujarTodo(); };
+  if (numeros) { // cantidad de personas en mora, sin porcentajes: no hay promedio ni semáforo, que comparan porcentajes
+    return { foot: `${pieDim(dim, s.base.n, s.ocultos)} · Tocá una barra para filtrar`, resumen: 'Cantidad de personas en mora según ' + DIM_LABEL[dim].toLowerCase(),
+      chart: barras({ labels: ok.map(f => f.v), horizontal: hz, fmt: v => fmtN(v), alClic,
+        datasets: [{ data: ok.map(f => f.r.en_mora), backgroundColor: ok.map(f => (filters[dim] === T || f.v === filters[dim] ? COL.teal : suave(COL.teal))), borderRadius: 4, ...grosorBarras(hz) }],
+        tooltip: { label: c => `${fmtN(c.parsed[hz ? 'x' : 'y'])} personas en mora`, afterLabel: c => `${fmtP(moraPct(ok[c.dataIndex].r))} de las ${fmtN(ok[c.dataIndex].r.n)} personas del grupo` } }) };
+  }
+  const ref = moraPct(s.base);
   const colores = ok.map(f => { const c = semaforo(moraPct(f.r), ref); return filters[dim] === T || f.v === filters[dim] ? c : suave(c); });
   return { foot: `${pieDim(dim, s.base.n, s.ocultos)} · Línea: promedio · Verde: mejor · Rojo: peor · Tocá una barra para filtrar`, resumen: 'Porcentaje de personas en mora según ' + DIM_LABEL[dim].toLowerCase() + ', comparado con el promedio',
     chart: barras({ labels: ok.map(f => f.v), horizontal: hz, fmt: v => v + '%', ref: { valor: ref, etiqueta: 'Promedio ' + fmtP(ref) },
-      alClic: v => { filters[dim] = filters[dim] === v ? T : v; sincronizarFiltros(); dibujarTodo(); },
+      alClic,
       datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: colores, borderRadius: 4, ...grosorBarras(hz) }],
       tooltip: { label: c => fmtP(c.parsed[hz ? 'x' : 'y']) + ' en mora', afterLabel: c => `${fmtN(ok[c.dataIndex].r.en_mora)} de ${fmtN(ok[c.dataIndex].r.n)} personas` } }) };
 } });
 
-def('mora_edad', GRUPOS[1], '¿Quién está en mora, por edad?', 'Porcentaje de personas en mora en cada franja de edad.', 6, 4, 'chart', 'bar', moraDim('edad'));
+def('mora_edad', GRUPOS[1], '¿Quién está en mora, por edad?', 'Cantidad de personas en mora en cada franja de edad.', 6, 4, 'chart', 'bar', moraDim('edad', true));
 def('mora_empleo', GRUPOS[1], '¿Quién está en mora, por tipo de empleo?', 'Porcentaje en mora según tipo de empleo.', 6, 4, 'chart', 'bar', moraDim('empleo'));
 def('mora_ingresos', GRUPOS[1], '¿Quién está en mora, por ingresos?', 'Porcentaje en mora según rango de ingresos.', 6, 5, 'chart', 'bar', moraDim('ingresos'));
 def('mora_vehiculo', GRUPOS[1], '¿Quién está en mora, según tenga vehículo?', 'Porcentaje en mora con y sin vehículo.', 6, 4, 'chart', 'bar', moraDim('vehiculo'));
@@ -567,7 +575,13 @@ const NOTAS = {
   situaciones: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; return `${b(fmtP(((r.n - r.con_deuda) / r.n) * 100, 0))} no tiene deuda hoy. De quienes sí deben, ${b(fmtP((r.situaciones[0] / r.con_deuda) * 100, 0))} está al día (situación 1). El resto se atrasa: desde la situación 3 se cuenta como mora, y eso es ${b(fmtP(moraPct(r)))} del total.`; },
   hist_deuda: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const i = r.hist_deuda.indexOf(Math.max(...r.hist_deuda)); return `La deuda mediana es ${b(fmtM(r.mediana_real))} en pesos reales de sep-2026. El tramo con más personas es el de ${b(M.etiquetas_deuda[i])}.`; },
   entidades: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const m = r.mediana_entidades, dos = ((r.con_deuda - r.entidades[0]) / r.con_deuda) * 100; return `La mitad de quienes deben tiene deuda en ${b(m.toLocaleString('es-AR') + (m === 1 ? ' entidad' : ' entidades'))} o menos, y ${b(fmtP(dos, 0))} debe en 2 o más.`; },
-  mora_edad: moraNota('edad'), mora_empleo: moraNota('empleo'), mora_ingresos: moraNota('ingresos'), mora_vehiculo: moraNota('vehiculo'),
+  mora_edad: () => {
+    const s = porDim('edad'); if (!s) return '';
+    const v = s.ok.filter(f => !/sin dato|revisar/i.test(f.v)).sort((p, q) => q.r.en_mora - p.r.en_mora); if (v.length < 2) return '';
+    const a = v[0], z = v[v.length - 1];
+    return `El grupo «${esc(a.v)}» tiene más personas en mora: ${b(fmtN(a.r.en_mora))} (${fmtP(moraPct(a.r))} de sus ${fmtN(a.r.n)} personas). El que menos tiene es «${esc(z.v)}», con ${b(fmtN(z.r.en_mora))}.`;
+  },
+  mora_empleo: moraNota('empleo'), mora_ingresos: moraNota('ingresos'), mora_vehiculo: moraNota('vehiculo'),
   serie_con_deuda: serieNota('con_deuda', 'El porcentaje de personas con deuda'),
   serie_mora: serieNota('en_mora', 'El porcentaje de personas en mora'),
   serie_deuda: () => { const a = serieActual(); if (!a) return ''; const m = a.s.meses, p = m[0], u = m[m.length - 1]; if (!p.mediana_nominal || !p.mediana_real) return ''; const cr = (x1, x0) => delta((x1 / x0 - 1) * 100) + '%';
@@ -698,6 +712,7 @@ const LEER = {
   limites: 'Es una lista de advertencias: qué mide cada número y qué no dice.',
 };
 LEER.mora_empleo = LEER.mora_ingresos = LEER.mora_vehiculo = LEER.mora_edad;
+LEER.mora_edad = 'Cada barra es una franja de edad y su altura, la cantidad de personas de esa franja que están en mora: cuanto más alta, más personas. Ojo: una franja con muchas personas en mora puede ser, simplemente, una franja más grande. Tocá una barra para ver solo ese grupo.';
 
 /* ---------- lo que hay que saber ---------- */
 $('#claves-ico').innerHTML = ICO.idea;
