@@ -119,6 +119,8 @@ function barras({ labels, datasets, horizontal, stacked, max, fmt, tooltip, lege
       [val]: { stacked, beginAtZero: true, max, suggestedMax: ref ? ref.valor * 1.15 : undefined, grid: { color: COL.grid }, ticks: { font: FONT, color: COL.tick, callback: fmt } },
     } } };
 }
+// grosor de las barras: en los gráficos verticales ocupan casi todo el espacio de cada grupo; en los horizontales quedan más finas
+const grosorBarras = hz => (hz ? { maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 } : { maxBarThickness: 150, barPercentage: 0.92, categoryPercentage: 0.9 });
 // semáforo: verde si está claramente mejor que el promedio, rojo si está peor, ámbar si es parecido (±2 puntos)
 const semaforo = (x, ref) => (x > ref + 2 ? COL.rojo : x < ref - 2 ? COL.verde : COL.ambar);
 const suave = c => c + '55'; // el mismo color más transparente, para lo que no está elegido
@@ -137,7 +139,7 @@ const moraDim = dim => ({ spec() {
   return { foot: `${pieDim(dim, s.base.n, s.ocultos)} · Línea: promedio · Verde: mejor · Rojo: peor · Tocá una barra para filtrar`, resumen: 'Porcentaje de personas en mora según ' + DIM_LABEL[dim].toLowerCase() + ', comparado con el promedio',
     chart: barras({ labels: ok.map(f => f.v), horizontal: hz, fmt: v => v + '%', ref: { valor: ref, etiqueta: 'Promedio ' + fmtP(ref) },
       alClic: v => { filters[dim] = filters[dim] === v ? T : v; sincronizarFiltros(); dibujarTodo(); },
-      datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: colores, borderRadius: 4, maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 }],
+      datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: colores, borderRadius: 4, ...grosorBarras(hz) }],
       tooltip: { label: c => fmtP(c.parsed[hz ? 'x' : 'y']) + ' en mora', afterLabel: c => `${fmtN(ok[c.dataIndex].r.en_mora)} de ${fmtN(ok[c.dataIndex].r.n)} personas` } }) };
 } });
 
@@ -199,7 +201,7 @@ def('entidades', GRUPOS[3], '¿En cuántas entidades debe cada persona?', 'Perso
   const r = rowFor(); if (!r || !r.con_deuda) return null;
   return { foot: `n = ${fmtN(r.con_deuda)} personas con deuda`, resumen: 'Cantidad de personas según entidades con deuda',
     chart: barras({ labels: ['1', '2', '3', '4', '5 o más'], fmt: v => fmtN(v),
-      datasets: [{ data: r.entidades, backgroundColor: COL.teal, borderRadius: 4, maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 }],
+      datasets: [{ data: r.entidades, backgroundColor: COL.teal, borderRadius: 4, ...grosorBarras(false) }],
       tooltip: { title: i => i[0].label + ' entidad(es)', label: c => `${fmtN(c.parsed.y)} personas (${fmtP((c.parsed.y / r.con_deuda) * 100)})` } }) };
 } });
 
