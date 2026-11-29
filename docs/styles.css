@@ -113,14 +113,15 @@ body.presentando{overflow:hidden}
 .foot{font-size:11px;color:var(--gris);padding-top:6px}
 .card.kpi-card{border-left:4px solid var(--teal)}
 .kpi-card .body{overflow:hidden}
-.kpi-card{container-type:inline-size}
-.kpi{display:flex;flex-direction:column;justify-content:center;height:100%;gap:2px}
-.kpi .v{font-size:clamp(20px,13cqw,30px);font-weight:600;line-height:1.1;color:var(--navy);white-space:nowrap}
-.kpi .s{font-size:12px;color:var(--texto2)}
-.kpi .d{align-self:flex-start;margin-top:4px;font-size:11px;background:var(--teal-claro);color:var(--teal-osc);padding:2px 8px;border-radius:999px}
+/* el contenido se adapta al tamaño de la tarjeta: al estirarla, el número y los textos crecen en vez de separarse */
+.card .body:not(.auto),.hpieza .body:not(.auto){container-type:size}
+.kpi{display:flex;flex-direction:column;justify-content:center;height:100%;gap:.4cqh}
+.kpi .v{font-size:clamp(20px,min(13cqw,34cqh),84px);font-weight:600;line-height:1.1;color:var(--navy);white-space:nowrap}
+.kpi .s{font-size:clamp(12px,min(4.2cqw,9cqh),22px);color:var(--texto2)}
+.kpi .d{align-self:flex-start;margin-top:4px;font-size:clamp(11px,min(3.6cqw,8cqh),18px);background:var(--teal-claro);color:var(--teal-osc);padding:.2em .7em;border-radius:999px}
 .vacio{height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;font-size:13px;color:var(--texto2)}
-.notas{margin:0;padding-left:18px;font-size:12.5px;color:var(--texto2)}
-.notas li{margin-bottom:6px}
+.notas{margin:0;padding-left:18px;font-size:clamp(12.5px,min(1.5cqw,3.6cqh),18px);color:var(--texto2)}
+.notas li{margin-bottom:.5em}
 .notas b{color:var(--navy);font-weight:600}
 .pulso{animation:pulso 1s ease 2}
 @keyframes pulso{50%{box-shadow:0 0 0 4px var(--turq)}}
@@ -153,6 +154,7 @@ kbd{font:500 11px Poppins,system-ui,sans-serif;background:var(--blanco);border:1
 .hpieza.kpi-card .body{height:78px}
 .hpieza .body.auto{height:auto}
 .hpieza .ficha{margin:0}
+.hpieza .notas{font-size:14px}
 .cap-puente{margin-top:20px;padding-left:12px;border-left:3px solid var(--turq);color:var(--texto2);font-size:15px;max-width:860px}
 
 /* presentación */

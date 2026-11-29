@@ -72,7 +72,8 @@ def('kpi_con_deuda', GRUPOS[0], 'Personas con deuda', 'Porcentaje con deuda info
 
 /* gráficos de barras */
 let ANIM = 200; // duración de la animación de los gráficos (más larga en historia y presentación)
-const FONT = { size: 11, family: 'Poppins, system-ui, sans-serif' };
+// el texto de los gráficos crece un poco al agrandarlos (de 11 a 15 px)
+const FONT = ctx => ({ size: Math.round(Math.max(11, Math.min(15, Math.min(ctx.chart.width / 55, ctx.chart.height / 26)))), family: 'Poppins, system-ui, sans-serif' });
 function barras({ labels, datasets, horizontal, stacked, max, fmt, tooltip, legend }) {
   const cat = horizontal ? 'y' : 'x', val = horizontal ? 'x' : 'y';
   return { type: 'bar', data: { labels, datasets }, options: {
@@ -97,7 +98,7 @@ const moraDim = dim => ({ spec() {
   const hz = horizontalDim(dim), ok = s.ok;
   return { foot: pieDim(dim, s.base.n, s.ocultos), resumen: 'Porcentaje de personas en mora según ' + DIM_LABEL[dim].toLowerCase(),
     chart: barras({ labels: ok.map(f => f.v), horizontal: hz, fmt: v => v + '%',
-      datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: ok.map(f => resaltar(dim, f.v)), borderRadius: 4, maxBarThickness: 26 }],
+      datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: ok.map(f => resaltar(dim, f.v)), borderRadius: 4, maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 }],
       tooltip: { label: c => fmtP(c.parsed[hz ? 'x' : 'y']) + ' en mora', afterLabel: c => `${fmtN(ok[c.dataIndex].r.en_mora)} de ${fmtN(ok[c.dataIndex].r.n)} personas` } }) };
 } });
 
@@ -111,7 +112,7 @@ def('situaciones', GRUPOS[1], '¿Cómo se reparten las personas por situación?'
   const vals = [r.n - r.con_deuda, ...r.situaciones];
   return { foot: `n = ${fmtN(r.n)} personas · azul oscuro = en mora (situación 3 o peor)`, resumen: 'Cantidad de personas por situación',
     chart: barras({ labels, horizontal: true, fmt: v => fmtN(v),
-      datasets: [{ data: vals, backgroundColor: [COL.gris2, COL.teal, COL.teal, COL.navy, COL.navy, COL.navy], borderRadius: 4, maxBarThickness: 26 }],
+      datasets: [{ data: vals, backgroundColor: [COL.gris2, COL.teal, COL.teal, COL.navy, COL.navy, COL.navy], borderRadius: 4, maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 }],
       tooltip: { label: c => `${fmtN(c.parsed.x)} personas (${fmtP((c.parsed.x / r.n) * 100)})` } }) };
 } });
 
@@ -159,7 +160,7 @@ def('entidades', GRUPOS[3], '¿En cuántas entidades debe cada persona?', 'Perso
   const r = rowFor(); if (!r || !r.con_deuda) return null;
   return { foot: `n = ${fmtN(r.con_deuda)} personas con deuda`, resumen: 'Cantidad de personas según entidades con deuda',
     chart: barras({ labels: ['1', '2', '3', '4', '5 o más'], fmt: v => fmtN(v),
-      datasets: [{ data: r.entidades, backgroundColor: COL.teal, borderRadius: 4, maxBarThickness: 40 }],
+      datasets: [{ data: r.entidades, backgroundColor: COL.teal, borderRadius: 4, maxBarThickness: 64, barPercentage: 0.7, categoryPercentage: 0.8 }],
       tooltip: { title: i => i[0].label + ' entidad(es)', label: c => `${fmtN(c.parsed.y)} personas (${fmtP((c.parsed.y / r.con_deuda) * 100)})` } }) };
 } });
 
