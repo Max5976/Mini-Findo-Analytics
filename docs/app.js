@@ -788,13 +788,14 @@ function tourPaso(i) {
   objetivoTour()?.scrollIntoView({ block: 'center' });
   posicionarTour();
 }
-function abrirTour() { ocultarTip(); mostrarVista('tablero'); tour.hidden = false; tourPaso(0); $('#tour-sig').focus(); }
-function cerrarTour() { tour.hidden = true; try { localStorage.setItem(LS_TOUR, '1'); } catch { /* sin almacenamiento */ } }
+function abrirTour() { ocultarTip(); mostrarVista('tablero'); document.documentElement.classList.add('tour-abierto'); tour.hidden = false; tourPaso(0); $('#tour-sig').focus(); }
+function cerrarTour() { tour.hidden = true; document.documentElement.classList.remove('tour-abierto'); try { localStorage.setItem(LS_TOUR, '1'); } catch { /* sin almacenamiento */ } }
 $('#btn-ayuda').addEventListener('click', abrirTour);
 $('#tour-saltar').addEventListener('click', cerrarTour);
 $('#tour-ant').addEventListener('click', () => tourPaso(ti - 1));
 $('#tour-sig').addEventListener('click', () => (ti === PASOS.length - 1 ? cerrarTour() : tourPaso(ti + 1)));
 window.addEventListener('resize', () => { if (!tour.hidden) posicionarTour(); });
+window.addEventListener('scroll', () => { if (!tour.hidden) posicionarTour(); }, true); // por si algo mueve la página: el recuadro la sigue
 document.addEventListener('keydown', e => {
   if (tour.hidden) return;
   if (e.key === 'Escape') cerrarTour();

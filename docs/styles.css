@@ -275,6 +275,8 @@ kbd{font:500 calc(11px*var(--fs)) Poppins,system-ui,sans-serif;background:var(--
 .leer p{margin-top:4px;line-height:1.5}
 
 /* recorrido guiado */
+/* mientras dura la guía la página no se mueve (el recuadro señala un lugar fijo) */
+html.tour-abierto{overflow:hidden;scrollbar-gutter:stable}
 .tour{position:fixed;inset:0;z-index:150}
 .tour.centrado{background:rgba(14,21,38,.62)}
 .tour-foco{position:fixed;border-radius:14px;box-shadow:0 0 0 100vmax rgba(14,21,38,.62),0 0 0 3px var(--teal);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
