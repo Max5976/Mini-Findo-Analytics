@@ -540,15 +540,18 @@ const piezasDe = c => { const ids = nodos(c.id).slice().sort((p, q) => p.y - q.y
 const pieza = id => { const d = W[id], nt = NOTAS[id]?.();
   return `<article class="hpieza ${d.kind === 'kpi' ? 'kpi-card' : ''}" data-w="${id}"><div class="hp-h"><h3>${tips(esc(d.titulo))}</h3><button class="ayuda" type="button" data-w="${id}" aria-label="Definiciones de ${esc(d.titulo)}" title="¿Qué significa?">?</button></div>
     ${nt ? `<p class="nota">${tips(nt)}</p>` : ''}<div class="body"></div><p class="foot"></p></article>`; };
-function capHtml(c, i, pre = '') {
+// Una categoría con cifras clave y otras piezas se parte en dos diapositivas: (1) introducción y cifras, (2) el resto.
+const slidesDe = () => CATS.flatMap((c, i) => { const ids = piezasDe(c); return ids.some(id => W[id].kind === 'kpi') && ids.some(id => W[id].kind !== 'kpi') ? [{ i, parte: 'kpis' }, { i, parte: 'piezas' }] : [{ i }]; });
+function capHtml(c, i, pre = '', parte = '') {
   const ids = piezasDe(c), kp = ids.filter(id => W[id].kind === 'kpi'), resto = ids.filter(id => W[id].kind !== 'kpi');
-  return `<section class="hcap" id="${pre}hcap-${i}" data-cap="${i}">
-    <p class="cap-acto rev">Capítulo ${i + 1} de ${CATS.length}</p>
+  const ver1 = parte !== 'piezas', ver2 = parte !== 'kpis';
+  return `<section class="hcap${parte === 'kpis' ? ' solo-kpis' : ''}" id="${pre}hcap-${i}" data-cap="${i}">
+    <p class="cap-acto rev">Capítulo ${i + 1} de ${CATS.length}${parte ? ` · ${parte === 'kpis' ? 1 : 2} de 2` : ''}</p>
     <h2 class="rev">${esc(c.t)}</h2>
-    <p class="cap-texto rev">${tips(c.intro(c))}</p>
-    ${kp.length ? `<div class="hkpis rev">${kp.map(pieza).join('')}</div>` : ''}
-    ${resto.length ? `<div class="hpiezas rev">${resto.map(pieza).join('')}</div>` : ''}
-    ${c.puente ? `<p class="cap-puente rev"><span>Y entonces…</span>${tips(c.puente)}</p>` : ''}
+    ${ver1 ? `<p class="cap-texto rev">${tips(c.intro(c))}</p>` : ''}
+    ${ver1 && kp.length ? `<div class="hkpis rev">${kp.map(pieza).join('')}</div>` : ''}
+    ${ver2 && resto.length ? `<div class="hpiezas rev">${resto.map(pieza).join('')}</div>` : ''}
+    ${ver2 && c.puente ? `<p class="cap-puente rev"><span>Y entonces…</span>${tips(c.puente)}</p>` : ''}
   </section>`;
 }
 function pintarPiezas(raiz, prefijo) {
@@ -560,10 +563,10 @@ function pintarPiezas(raiz, prefijo) {
 }
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // dibuja un capítulo (una diapositiva) en `cont`; con `anim` entra animado y los números suben hasta su valor
-function renderCap(cont, i, pre, anim) {
+function renderCap(cont, sl, pre, anim) {
   limpiarCharts(pre + ':');
   const mov = anim && !sinMovimiento();
-  cont.innerHTML = capHtml(CATS[i], i, pre + '-');
+  cont.innerHTML = capHtml(CATS[sl.i], sl.i, pre + '-', sl.parte);
   cont.classList.toggle('anim', mov);
   cont.querySelectorAll('.rev').forEach((el, k) => el.style.setProperty('--i', k));
   ANIM = mov ? 1400 : 200; pintarPiezas(cont, pre + ':'); ANIM = 200;
@@ -572,21 +575,22 @@ function renderCap(cont, i, pre, anim) {
 
 /* ---------- historia: una diapositiva por capítulo ---------- */
 function pintarHistoria(anim = false) {
-  renderCap($('#hist-cuerpo'), cap, 's', anim);
-  document.querySelectorAll('#hist-prog .paso').forEach(x => { const k = +x.dataset.cap; x.classList.toggle('on', k === cap); x.classList.toggle('hecho', k < cap); });
+  const sl = slidesDe(); cap = Math.max(0, Math.min(sl.length - 1, cap));
+  renderCap($('#hist-cuerpo'), sl[cap], 's', anim);
+  document.querySelectorAll('#hist-prog .paso').forEach(x => { const k = +x.dataset.cap; x.classList.toggle('on', k === sl[cap].i); x.classList.toggle('hecho', k < sl[cap].i); });
   $('#hist-ant').disabled = cap === 0;
-  $('#hist-sig').textContent = cap === CATS.length - 1 ? 'Volver al tablero' : 'Siguiente →';
+  $('#hist-sig').textContent = cap === sl.length - 1 ? 'Volver al tablero' : 'Siguiente →';
 }
 function irCap(i) {
-  cap = Math.max(0, Math.min(CATS.length - 1, i));
+  cap = Math.max(0, Math.min(slidesDe().length - 1, i));
   pintarHistoria(true);
   history.replaceState(null, '', '#historia/' + (cap + 1));
   window.scrollTo(0, 0);
 }
 $('#hist-prog').innerHTML = CATS.map((c, i) => `<button type="button" class="paso" data-cap="${i}">${i + 1}. ${esc(c.t)}</button>`).join('');
-$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) irCap(+x.dataset.cap); });
+$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) irCap(slidesDe().findIndex(d => d.i === +x.dataset.cap)); });
 $('#hist-ant').addEventListener('click', () => irCap(cap - 1));
-$('#hist-sig').addEventListener('click', () => (cap === CATS.length - 1 ? mostrarVista('tablero') : irCap(cap + 1)));
+$('#hist-sig').addEventListener('click', () => (cap === slidesDe().length - 1 ? mostrarVista('tablero') : irCap(cap + 1)));
 document.addEventListener('keydown', e => { // ← y → pasan de diapositiva
   if (vista !== 'historia' || !pres.hidden || !lupa.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select,input,textarea')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); irCap(cap + 1); }
@@ -605,13 +609,13 @@ function contar(el) { // los números suben hasta su valor
   setTimeout(() => (el.textContent = t), dur + 200); // por si el navegador pausó la animación
 }
 function irSlide(i) {
-  ps = Math.max(0, Math.min(CATS.length - 1, i));
+  const sl = slidesDe(); ps = Math.max(0, Math.min(sl.length - 1, i));
   const cont = $('#pres-slide');
-  renderCap(cont, ps, 'p', true);
+  renderCap(cont, sl[ps], 'p', true);
   cont.scrollTop = 0;
-  $('#pres-dots').innerHTML = CATS.map((x, k) => `<i class="${k === ps ? 'on' : k < ps ? 'hecho' : ''}" title="${esc(x.t)}"></i>`).join('');
+  $('#pres-dots').innerHTML = sl.map((x, k) => `<i class="${k === ps ? 'on' : k < ps ? 'hecho' : ''}" title="${esc(CATS[x.i].t)}"></i>`).join('');
   $('#pres-ant').disabled = ps === 0;
-  $('#pres-sig').textContent = ps === CATS.length - 1 ? 'Terminar' : 'Siguiente →';
+  $('#pres-sig').textContent = ps === sl.length - 1 ? 'Terminar' : 'Siguiente →';
 }
 function abrirPres(i = 0) {
   ocultarTip(); pres.hidden = false; document.body.classList.add('presentando');
@@ -626,17 +630,17 @@ function cerrarPres() {
 $('#btn-pres').addEventListener('click', () => abrirPres(cap)); // arranca desde la diapositiva que se está viendo
 $('#pres-cerrar').addEventListener('click', cerrarPres);
 $('#pres-ant').addEventListener('click', () => irSlide(ps - 1));
-$('#pres-sig').addEventListener('click', () => (ps === CATS.length - 1 ? cerrarPres() : irSlide(ps + 1)));
+$('#pres-sig').addEventListener('click', () => (ps === slidesDe().length - 1 ? cerrarPres() : irSlide(ps + 1)));
 $('#pres-slide').addEventListener('click', e => { if (!e.target.closest('button,.t,.ayuda,canvas')) irSlide(ps + 1); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !pres.hidden) cerrarPres(); });
 document.addEventListener('keydown', e => {
   if (pres.hidden) return;
   const k = e.key, boton = e.target.closest?.('button');
   if (k === 'Escape') cerrarPres();
-  else if (k === 'ArrowRight' || k === 'PageDown' || ((k === ' ' || k === 'Enter') && !boton)) { e.preventDefault(); if (ps < CATS.length - 1) irSlide(ps + 1); }
+  else if (k === 'ArrowRight' || k === 'PageDown' || ((k === ' ' || k === 'Enter') && !boton)) { e.preventDefault(); if (ps < slidesDe().length - 1) irSlide(ps + 1); }
   else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); irSlide(ps - 1); }
   else if (k === 'Home') irSlide(0);
-  else if (k === 'End') irSlide(CATS.length - 1);
+  else if (k === 'End') irSlide(slidesDe().length - 1);
 });
 
 /* ---------- vistas ---------- */
@@ -646,7 +650,7 @@ function mostrarVista(v, c) {
   $('#v-tablero').hidden = v !== 'tablero'; $('#v-historia').hidden = v !== 'historia';
   document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   $('#btn-reset').hidden = v !== 'tablero'; // restablecer es del tablero
-  if (v === 'historia') { if (c != null) cap = Math.max(0, Math.min(CATS.length - 1, c)); pintarHistoria(true); } else limpiarCharts('s:');
+  if (v === 'historia') { if (c != null) cap = Math.max(0, Math.min(slidesDe().length - 1, c)); pintarHistoria(true); } else limpiarCharts('s:');
   if (v === 'tablero') setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#historia/' + (cap + 1));
   window.scrollTo(0, 0);

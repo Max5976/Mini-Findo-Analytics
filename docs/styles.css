@@ -156,6 +156,11 @@ kbd{font:500 11px Poppins,system-ui,sans-serif;background:var(--blanco);border:1
 .hpieza .body{flex:none;height:300px}
 .hpieza.kpi-card .body{height:78px}
 .hpieza .body.auto{height:auto}
+/* diapositiva de cifras clave: las cifras ocupan el espacio */
+.solo-kpis .hkpis{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:8px}
+.solo-kpis .hpieza.kpi-card .body{height:150px}
+.pres .solo-kpis .hpieza.kpi-card .body{height:clamp(130px,24vh,240px)}
+.pres .solo-kpis .kpi .v{font-size:clamp(28px,min(13cqw,34cqh),84px)}
 .hpieza .ficha{margin:0}
 .hpieza .notas{font-size:14px}
 .cap-puente{margin-top:20px;padding-left:12px;border-left:3px solid var(--turq);color:var(--texto2);font-size:15px;max-width:860px}
