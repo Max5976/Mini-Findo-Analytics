@@ -34,13 +34,14 @@ HTML + Chart.js + GridStack, sin build. Abrí `docs/index.html` con doble clic, 
 python -m http.server 8765 --directory docs
 ```
 
-- **Tres vistas** (selector arriba de los filtros; los filtros valen para las tres, y `#mosaico` o `#historia/5` abren directo una vista o capítulo):
-  - **Tablero**: armás tu propia disposición, como se describe abajo.
-  - **Mosaico**: todas las piezas como baldosas iguales, ordenadas por acto y numeradas; un clic abre esa pieza en la historia.
-  - **Historia**: un gráfico por vez, en 5 actos y 15 capítulos (la foto → quién se atrasa → el paso del tiempo → quiénes quedan afuera → límites). Cada capítulo tiene un texto que se arma con los datos y los filtros activos, las definiciones que hacen falta y un "Y entonces…" que lleva a la pregunta siguiente. Se navega con los botones o con `←` / `→`.
-- **Definiciones**: botón en el encabezado con el glosario (mora, situación BCRA, mediana, pesos reales…). Cada tarjeta del tablero tiene un `?` que abre primero las definiciones de esa pieza.
-- **Catálogo**: menú con las piezas que todavía no están en pantalla. Arrastrá una al tablero o hacé clic para sumarla; para quitar una tarjeta, arrastrala hasta el catálogo (o usá su ×).
-- **Tarjetas**: se mueven agarrando el título, se redimensionan desde la esquina y se quitan con la ×. La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
+- **Tablero por categorías**: cinco secciones en orden (La foto del crédito → ¿Cuánto se debe? → ¿Quién se atrasa? → El paso del tiempo → Antes de concluir). Cada una tiene un título, un párrafo corto con los datos del momento y una frase que la conecta con la siguiente. Los filtros valen para todo.
+  - Las piezas se mueven y se redimensionan **solo dentro de su categoría**.
+  - Cada categoría tiene su propio **catálogo** (botón "+ Agregar"): ahí están las piezas que todavía no están en pantalla. Se suman arrastrando o con un clic; se quitan con la × o arrastrándolas hasta el encabezado de la categoría.
+  - Cada categoría tiene una **pieza clave** (marcada) que le da sentido y no se puede quitar.
+  - La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
+- **Definiciones**: las palabras difíciles (mora, situación, mediana, pesos reales…) están subrayadas y se explican al pasar el mouse o al tocarlas. Cada pieza tiene además un `?` con las definiciones que necesita. Los textos no las repiten.
+- **Historia**: botón "Historia" arriba de los filtros. Cuenta los datos en scroll, un capítulo por categoría, con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Los gráficos se animan al aparecer. `#historia/3` abre directo un capítulo.
+- **Presentar**: desde la historia, pantalla completa y un capítulo por vez, con animaciones (el texto aparece de a poco, los gráficos se dibujan y los números suben). Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en un capítulo.
 - **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
 - **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
 

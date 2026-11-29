@@ -71,11 +71,12 @@ def('kpi_con_deuda', GRUPOS[0], 'Personas con deuda', 'Porcentaje con deuda info
   render() { const r = rowFor(); return r && kpi(fmtP(deudaPct(r)), `${fmtN(r.con_deuda)} de ${fmtN(r.n)} personas`); } });
 
 /* gráficos de barras */
+let ANIM = 200; // duración de la animación de los gráficos (más larga en historia y presentación)
 const FONT = { size: 11, family: 'Poppins, system-ui, sans-serif' };
 function barras({ labels, datasets, horizontal, stacked, max, fmt, tooltip, legend }) {
   const cat = horizontal ? 'y' : 'x', val = horizontal ? 'x' : 'y';
   return { type: 'bar', data: { labels, datasets }, options: {
-    indexAxis: cat, responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+    indexAxis: cat, responsive: true, maintainAspectRatio: false, animation: { duration: ANIM },
     plugins: { legend: { display: !!legend, position: 'bottom', labels: { boxWidth: 10, font: FONT } }, tooltip: { callbacks: tooltip } },
     scales: {
       [cat]: { stacked, grid: { display: false }, ticks: { font: FONT, color: '#5b6475' } },
@@ -98,18 +99,6 @@ const moraDim = dim => ({ spec() {
     chart: barras({ labels: ok.map(f => f.v), horizontal: hz, fmt: v => v + '%',
       datasets: [{ data: ok.map(f => moraPct(f.r)), backgroundColor: ok.map(f => resaltar(dim, f.v)), borderRadius: 4, maxBarThickness: 26 }],
       tooltip: { label: c => fmtP(c.parsed[hz ? 'x' : 'y']) + ' en mora', afterLabel: c => `${fmtN(ok[c.dataIndex].r.en_mora)} de ${fmtN(ok[c.dataIndex].r.n)} personas` } }) };
-} });
-const inclusionDim = dim => ({ spec() {
-  const s = porDim(dim); if (!s) return null;
-  const hz = horizontalDim(dim), ok = s.ok;
-  const con = ok.map(f => deudaPct(f.r));
-  return { foot: pieDim(dim, s.base.n, s.ocultos), resumen: 'Porcentaje de personas con y sin deuda según ' + DIM_LABEL[dim].toLowerCase(),
-    chart: barras({ labels: ok.map(f => f.v), horizontal: hz, stacked: true, max: 100, legend: true, fmt: v => v + '%',
-      datasets: [
-        { label: 'Con deuda', data: con, backgroundColor: COL.teal, maxBarThickness: 26 },
-        { label: 'Sin deuda hoy', data: con.map(c => 100 - c), backgroundColor: COL.gris2, maxBarThickness: 26 },
-      ],
-      tooltip: { label: c => { const r = ok[c.dataIndex].r, k = c.datasetIndex ? r.n - r.con_deuda : r.con_deuda; return `${c.dataset.label}: ${fmtP(c.parsed[hz ? 'x' : 'y'])} (${fmtN(k)} personas)`; } } }) };
 } });
 
 def('mora_edad', GRUPOS[1], '¿Quién está en mora, por edad?', 'Porcentaje de personas en mora en cada franja de edad.', 6, 4, 'chart', 'bar', moraDim('edad'));
@@ -134,7 +123,7 @@ function serieActual() {
   return { s: D.serie_mensual, label: 'muestra completa (la evolución se abre por un solo filtro a la vez)' };
 }
 const lineas = (labels, datasets, fmt, tooltip, legend) => ({ type: 'line', data: { labels, datasets }, options: {
-  responsive: true, maintainAspectRatio: false, animation: { duration: 200 }, interaction: { mode: 'index', intersect: false },
+  responsive: true, maintainAspectRatio: false, animation: { duration: ANIM }, interaction: { mode: 'index', intersect: false },
   plugins: { legend: { display: legend, position: 'bottom', labels: { boxWidth: 10, font: FONT } }, tooltip: { callbacks: tooltip } },
   scales: { x: { grid: { display: false }, ticks: { font: FONT, color: '#5b6475', maxTicksLimit: 8 } },
     y: { beginAtZero: true, grid: { color: '#E6E9EF' }, ticks: { font: FONT, color: '#5b6475', callback: fmt } } } } });
@@ -174,10 +163,6 @@ def('entidades', GRUPOS[3], '¿En cuántas entidades debe cada persona?', 'Perso
       tooltip: { title: i => i[0].label + ' entidad(es)', label: c => `${fmtN(c.parsed.y)} personas (${fmtP((c.parsed.y / r.con_deuda) * 100)})` } }) };
 } });
 
-/* inclusión */
-def('inclusion_edad', GRUPOS[4], '¿Quién queda fuera del crédito, por edad?', 'Personas con y sin deuda hoy, en cada franja de edad.', 6, 4, 'chart', 'bar', inclusionDim('edad'));
-def('inclusion_empleo', GRUPOS[4], '¿Quién queda fuera del crédito, por empleo?', 'Personas con y sin deuda hoy, según tipo de empleo.', 6, 4, 'chart', 'bar', inclusionDim('empleo'));
-def('inclusion_ingresos', GRUPOS[4], '¿Quién queda fuera del crédito, por ingresos?', 'Personas con y sin deuda hoy, según ingresos.', 6, 5, 'chart', 'bar', inclusionDim('ingresos'));
 
 /* herramientas */
 def('ficha', GRUPOS[5], 'Ficha del perfil elegido', 'Resumen de la persona tipo que armás con los filtros.', 6, 5, 'html', 'user', { render: () => ficha(filters) });
@@ -212,43 +197,150 @@ function ficha(f) {
     <div class="leyenda">${sit.map((v, i) => `<span><i style="background:${cols[i]}"></i>${nombres[i]} ${fmtP((v / r.n) * 100, 0)}</span>`).join('')}</div></div>`;
 }
 
-/* ---------- tablero (GridStack) ---------- */
-const DEFAULT = [
-  { id: 'kpi_personas', x: 0, y: 0 }, { id: 'kpi_mora', x: 3, y: 0 }, { id: 'kpi_deuda', x: 6, y: 0 }, { id: 'kpi_entidades', x: 9, y: 0 },
-  { id: 'mora_edad', x: 0, y: 2 }, { id: 'serie_deuda', x: 6, y: 2 },
-  { id: 'hist_deuda', x: 0, y: 6 }, { id: 'inclusion_edad', x: 6, y: 6 },
+/* ---------- definiciones (tooltips) ---------- */
+const DEFS = {
+  muestra: ['Muestra', '50.000 personas humanas de CABA elegidas al azar de la Central de Deudores y seguidas durante 24 meses (oct-2024 a sep-2026). Sirve para estimar cómo es el total.'],
+  cendeu: ['Central de Deudores (CENDEU)', 'Registro del BCRA donde los bancos y otras entidades informan, mes a mes, qué deudas tiene cada persona y cómo las paga.'],
+  situacion: ['Situación BCRA', 'Califica el atraso de una deuda: 1 normal (hasta 31 días), 2 riesgo bajo (hasta 90), 3 riesgo medio (hasta 180), 4 riesgo alto (hasta un año) y 5 irrecuperable (más de un año). Si la persona tiene varias deudas, se toma la peor.'],
+  mora: ['Mora', 'Persona cuya peor situación en el mes es 3 o más: más de 90 días de atraso. El porcentaje se calcula sobre todas las personas del grupo, tengan deuda o no.'],
+  sin_deuda: ['Con deuda y sin deuda hoy', 'Con deuda: tiene al menos una deuda informada en sep-2026. Sin deuda hoy no quiere decir que no necesite crédito: puede ser que no acceda a él.'],
+  mediana: ['Mediana', 'El valor del medio: la mitad de las personas está por debajo y la otra mitad por encima. A diferencia del promedio, no la distorsionan unas pocas deudas enormes.'],
+  real: ['Pesos reales y nominales', 'Nominal es el monto en pesos de cada mes. Real es ese mismo monto llevado a pesos de sep-2026 con el IPC, para comparar sin que la inflación confunda.'],
+  entidad: ['Entidad', 'Banco, financiera, fintech u otra empresa que presta plata e informa la deuda al BCRA.'],
+  pts: ['Puntos porcentuales', 'La diferencia entre dos porcentajes: de 24 % a 26 % son 2 puntos.'],
+  persona_tipo: ['Persona tipo', 'Un perfil armado combinando filtros (edad, empleo, ingresos, vehículo). No es una persona real: muestra los datos agregados de todas las que cumplen ese perfil.'],
+  privacidad: ['Privacidad', `Solo se muestran datos agregados. Los grupos de menos de ${M.min_casos} personas no se muestran, para que nadie pueda ser identificado.`],
+};
+const defHtml = k => `<div class="def"><b>${DEFS[k][0]}</b>${DEFS[k][1]}</div>`;
+// qué términos explica el "?" de cada pieza
+const TERMS = {
+  kpi_personas: ['muestra'], kpi_mora: ['mora', 'pts'], kpi_deuda: ['mediana', 'real'], kpi_entidades: ['entidad', 'mediana'], kpi_con_deuda: ['sin_deuda'],
+  ficha: ['persona_tipo', 'mora', 'mediana'], situaciones: ['situacion', 'mora', 'sin_deuda'], hist_deuda: ['mediana', 'real'], entidades: ['entidad', 'mediana'],
+  mora_edad: ['mora', 'pts'], mora_empleo: ['mora', 'pts'], mora_ingresos: ['mora', 'pts'], mora_vehiculo: ['mora', 'pts'],
+  serie_con_deuda: ['sin_deuda'], serie_mora: ['mora', 'pts'], serie_deuda: ['mediana', 'real'], limites: ['muestra', 'privacidad', 'mora', 'real'],
+};
+// palabras que se subrayan en los textos (la primera vez que aparecen en cada bloque)
+const PALABRAS = [
+  ['mora', /\bmora\b/i], ['situacion', /\bsituaci[oó]n(?:es)?\b/i], ['mediana', /\bmediana\b/i], ['real', /\b(?:reales?|nominal(?:es)?)\b/i],
+  ['entidad', /\bentidad(?:es)?\b/i], ['pts', /\bpuntos\b/i], ['muestra', /\bmuestra\b/i], ['cendeu', /\bCentral de Deudores\b/],
+  ['persona_tipo', /\bpersona tipo\b/i], ['sin_deuda', /\bsin deuda\b/i],
 ];
-const LS = 'findo-tablero-v1';
+function tips(html) {
+  const vistos = new Set();
+  return html.split(/(<[^>]+>)/).map(p => {
+    if (p[0] === '<') return p;
+    PALABRAS.forEach(([k, re]) => { if (!vistos.has(k)) p = p.replace(re, m => (vistos.add(k), `<abbr class="t" tabindex="0" data-d="${k}">${m}</abbr>`)); });
+    return p;
+  }).join('');
+}
+const tip = $('#tip');
+let fijo = null; // el tooltip queda abierto al tocarlo (celular) hasta que se toca otra cosa
+function mostrarTip(ancla) {
+  tip.innerHTML = ancla.dataset.d ? defHtml(ancla.dataset.d) : TERMS[ancla.dataset.w].map(defHtml).join('');
+  tip.hidden = false;
+  const r = ancla.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
+}
+const ocultarTip = () => { tip.hidden = true; fijo = null; };
+const trigger = e => e.target.closest?.('.t,.ayuda');
+document.addEventListener('mouseover', e => { const a = trigger(e); if (a && !fijo) mostrarTip(a); });
+document.addEventListener('mouseout', e => { if (trigger(e) && !fijo) tip.hidden = true; });
+document.addEventListener('focusin', e => { const a = trigger(e); if (a && !fijo) mostrarTip(a); });
+document.addEventListener('focusout', e => { if (trigger(e) && !fijo) tip.hidden = true; });
+document.addEventListener('click', e => {
+  const a = trigger(e);
+  if (!a) return ocultarTip();
+  if (fijo === a) ocultarTip(); else { fijo = a; mostrarTip(a); }
+});
+window.addEventListener('scroll', ocultarTip, true);
+
+/* ---------- categorías ----------
+   Cada categoría es una sección con su propia grilla y su propio catálogo: las piezas solo se mueven dentro de ella.
+   La pieza "núcleo" le da sentido a la categoría: está marcada y no se puede quitar. */
+const b = t => `<b>${t}</b>`;
+const pts = x => Math.abs(x).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+const con = (dim, v) => `${DIM_LABEL[dim].toLowerCase()} «${esc(v)}»`;
+function extremos(dim, fn) {
+  const s = porDim(dim); if (!s) return null;
+  // los grupos «Sin dato» / «Revisar» son de calidad de datos: no cuentan como una conclusión
+  const v = s.ok.filter(f => !/sin dato|revisar/i.test(f.v)).map(f => ({ v: f.v, x: fn(f.r) })).sort((p, q) => q.x - p.x);
+  return v.length < 2 ? null : { alto: v[0], bajo: v[v.length - 1] };
+}
+const K = (id, x) => ({ id, x, y: 0, w: 3, h: 2 });
+const CATS = [
+  { id: 'foto', t: 'La foto del crédito', nucleo: 'situaciones',
+    piezas: ['situaciones', 'kpi_personas', 'kpi_mora', 'kpi_deuda', 'kpi_entidades', 'kpi_con_deuda', 'ficha'],
+    base: [K('kpi_personas', 0), K('kpi_mora', 3), K('kpi_deuda', 6), K('kpi_entidades', 9), { id: 'situaciones', x: 0, y: 2, w: 12, h: 4 }],
+    intro: () => { const r = rowFor(); return r ? `Empecemos por lo básico. Miramos a ${b(fmtN(r.n))} personas ${activos().length ? 'con el perfil elegido' : 'de CABA'} que figuran en la Central de Deudores. De cada 100, ${b(fmtN(Math.round(deudaPct(r))))} tienen alguna deuda y ${b(fmtN(Math.round(moraPct(r))))} están en mora.` : sinDatos; },
+    puente: 'Ya sabemos cuántos deben. Falta saber cuánto debe cada uno.' },
+  { id: 'deuda', t: '¿Cuánto se debe?', nucleo: 'hist_deuda', piezas: ['hist_deuda', 'entidades'],
+    base: [{ id: 'hist_deuda', x: 0, y: 0, w: 6, h: 4 }, { id: 'entidades', x: 6, y: 0, w: 6, h: 4 }],
+    intro: () => { const r = rowFor(); if (!r) return sinDatos; if (!r.con_deuda) return 'Con estos filtros nadie tiene deuda.'; const dos = ((r.con_deuda - r.entidades[0]) / r.con_deuda) * 100; return `No todos los que tienen deuda deben lo mismo. La deuda mediana es ${b(fmtM(r.mediana_real))}, en pesos reales de sep-2026, y ${b(fmtP(dos, 0))} debe en 2 o más entidades.`; },
+    puente: 'Hasta acá, el panorama general. Ahora, la pregunta clave: ¿quién se atrasa?' },
+  { id: 'mora', t: '¿Quién se atrasa?', nucleo: 'mora_edad', piezas: ['mora_edad', 'mora_empleo', 'mora_ingresos', 'mora_vehiculo'],
+    base: [{ id: 'mora_edad', x: 0, y: 0, w: 6, h: 4 }, { id: 'mora_ingresos', x: 6, y: 0, w: 6, h: 5 }],
+    intro: c => {
+      const hay = presentes(c.id);
+      const mejor = DIMS.filter(d => hay.includes('mora_' + d)).map(d => ({ d, e: extremos(d, moraPct) })).filter(x => x.e).sort((p, q) => (q.e.alto.x - q.e.bajo.x) - (p.e.alto.x - p.e.bajo.x))[0];
+      return 'La mora no le pasa a todos por igual.' + (mejor ? ` La diferencia más grande aparece según ${DIM_LABEL[mejor.d].toLowerCase()}: con ${con(mejor.d, mejor.e.alto.v)} llega a ${b(fmtP(mejor.e.alto.x))} y con ${con(mejor.d, mejor.e.bajo.v)} baja a ${b(fmtP(mejor.e.bajo.x))}.` : '');
+    },
+    puente: 'Esto es una foto de septiembre de 2026. Veamos cómo llegamos hasta acá.' },
+  { id: 'tiempo', t: 'El paso del tiempo', nucleo: 'serie_mora', piezas: ['serie_mora', 'serie_con_deuda', 'serie_deuda'],
+    base: [{ id: 'serie_mora', x: 0, y: 0, w: 6, h: 4 }, { id: 'serie_deuda', x: 6, y: 0, w: 6, h: 4 }],
+    intro: c => {
+      const a = serieActual(); if (!a) return sinDatos;
+      const m = a.s.meses, p = m[0], u = m[m.length - 1], f = x => (x.en_mora / a.s.n) * 100;
+      let t = `En ${mesLabel(p.periodo)}, ${b(fmtP(f(p)))} de las personas estaba en mora. En ${mesLabel(u.periodo)}, ${b(fmtP(f(u)))}.`;
+      if (presentes(c.id).includes('serie_deuda') && p.mediana_nominal && p.mediana_real) {
+        const cr = (x1, x0) => delta((x1 / x0 - 1) * 100) + '%';
+        t += ` Las deudas también cambiaron: ${cr(u.mediana_nominal, p.mediana_nominal)} en pesos de cada mes, pero ${cr(u.mediana_real, p.mediana_real)} en pesos reales. La diferencia es la inflación.`;
+      }
+      return t;
+    },
+    puente: 'Con la película completa, queda ver qué cuidados hay que tener.' },
+  { id: 'limites', t: 'Antes de concluir', nucleo: 'limites', piezas: ['limites'], base: [{ id: 'limites', x: 0, y: 0, w: 12, h: 3 }],
+    intro: () => 'Antes de sacar conclusiones, conviene saber qué miden estos números y qué no dicen.', puente: '' },
+];
+const sinDatos = `Hay menos de ${M.min_casos} personas con estos filtros, así que no se muestran datos para cuidar la privacidad.`;
+const grids = {};
+const catDe = id => CATS.find(c => c.piezas.includes(id));
+const nodos = cid => grids[cid].engine.nodes;
+const presentes = cid => nodos(cid).map(n => n.id);
+const todosPresentes = () => CATS.flatMap(c => presentes(c.id));
+const elDe = id => { for (const c of CATS) { const n = nodos(c.id).find(x => x.id === id); if (n) return n.el; } };
+const columna = () => grids[CATS[0].id].getColumn();
+const snapLayout = () => Object.fromEntries(CATS.map(c => [c.id, grids[c.id].save(false).map(({ id, x, y, w, h }) => ({ id, x, y, w, h }))]));
+
+const LS = 'findo-tablero-v2';
 const guardado = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } };
 const guardar = v => { try { v === null ? localStorage.removeItem(LS) : localStorage.setItem(LS, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
-
-const grid = GridStack.init({
-  column: 12, cellHeight: 84, margin: 8, float: false, acceptWidgets: '.cat-item', removable: '#drawer',
-  draggable: { handle: '.card-h' }, resizable: { handles: 'se' },
-  columnOpts: { breakpoints: [{ w: 700, c: 1 }] },
-}, '#grid');
-const charts = {};
-let cargando = true;
-let vista = 'tablero', cap = 0; // vista activa y capítulo de la historia
-
-const elDe = id => grid.engine.nodes.find(n => n.id === id)?.el;
-const presentes = () => grid.engine.nodes.map(n => n.id);
 // solo se guarda la disposición de escritorio (12 columnas); en celular las piezas se apilan
-function guardarLayout() { if (!cargando && grid.getColumn() === 12) guardar(grid.save(false).map(({ id, x, y, w, h }) => ({ id, x, y, w, h }))); }
+function guardarLayout() { if (!cargando && columna() === 12) guardar(snapLayout()); }
+
+$('#cats').innerHTML = CATS.map((c, i) => `<section class="cat" id="cat-${c.id}">
+  <div class="cat-top" id="top-${c.id}">
+    <div class="cat-h"><span class="cat-n">${i + 1}</span><h2>${esc(c.t)}</h2>
+      <button class="btn chico cat-add" type="button" data-cat="${c.id}" aria-expanded="false" aria-controls="panel-${c.id}"${c.piezas.length < 2 ? ' hidden' : ''}>+ Agregar <span class="badge"></span></button></div>
+    <div class="cat-panel" id="panel-${c.id}" hidden></div>
+  </div>
+  <p class="cat-intro" id="intro-${c.id}"></p>
+  <div class="grid-stack" id="grid-${c.id}"></div>
+  <p class="cat-puente" id="puente-${c.id}"></p>
+</section>`).join('');
 
 /* ---------- deshacer (Ctrl+Z) ----------
    Cada cambio (mover, redimensionar, agregar, quitar, filtrar, restablecer) guarda el estado anterior.
    Los eventos se juntan en uno solo (150 ms) para que soltar una pieza cuente como un único paso. */
 const historial = [];
-let ultimo = null, temporizador = null, avisoT = null;
-const snap = () => JSON.stringify({ l: grid.save(false).map(({ id, x, y, w, h }) => ({ id, x, y, w, h })), f: { ...filters } });
-let colUltimo = null;
+let ultimo = null, temporizador = null, avisoT = null, colUltimo = null;
+const snap = () => JSON.stringify({ c: snapLayout(), f: { ...filters } });
 function registrar() {
   if (cargando || ultimo === null) return;
   const s = snap();
   if (s === ultimo) return;
   // al cruzar el ancho de celular/escritorio las posiciones cambian solas y no son comparables: se empieza de cero
-  if (grid.getColumn() !== colUltimo) { historial.length = 0; ultimo = s; colUltimo = grid.getColumn(); return; }
+  if (columna() !== colUltimo) { historial.length = 0; ultimo = s; colUltimo = columna(); return; }
   historial.push(ultimo);
   if (historial.length > 50) historial.shift();
   ultimo = s;
@@ -262,33 +354,39 @@ function deshacer() {
   clearTimeout(temporizador); registrar(); // si había un cambio sin registrar todavía, entra primero
   const previo = historial.pop();
   if (!previo) return aviso('No hay nada para deshacer');
-  const { l, f } = JSON.parse(previo);
-  const mismoTablero = JSON.stringify(l) === JSON.stringify(JSON.parse(ultimo).l);
+  const { c, f } = JSON.parse(previo);
+  const mismoTablero = JSON.stringify(c) === JSON.stringify(JSON.parse(ultimo).c);
   Object.assign(filters, f); sincronizarFiltros();
-  if (mismoTablero) dibujarTodo(); else cargarLayout(l);
-  ultimo = snap(); colUltimo = grid.getColumn();
+  if (mismoTablero) dibujarTodo(); else cargarLayout(c);
+  ultimo = snap(); colUltimo = columna();
   aviso('Cambio deshecho · quedan ' + historial.length + ' para deshacer');
 }
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
-  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden || !elDefs.hidden) return; // al escribir queda el deshacer nativo
+  if (e.target.closest?.('input[type=search],input[type=text],textarea') || !lupa.hidden || !pres.hidden) return; // al escribir queda el deshacer nativo
   e.preventDefault();
   deshacer();
 });
 
-function tarjeta(d) {
-  return `<div class="card ${d.kind === 'kpi' ? 'kpi-card' : ''}">
-    <div class="card-h"><span class="grip">${ICO.grip}</span><h3>${esc(d.titulo)}</h3><button class="ayuda" type="button" aria-label="Definiciones de ${esc(d.titulo)}" title="¿Qué significa?">?</button><button class="x" type="button" aria-label="Quitar ${esc(d.titulo)} de la pantalla" title="Quitar">×</button></div>
-    ${d.kind === 'kpi' ? '' : `<p class="sub">${esc(d.desc)}</p>`}<div class="body"></div><p class="foot"></p></div>`;
+/* ---------- piezas en el tablero ---------- */
+const charts = {};
+let cargando = true;
+function tarjeta(d, nucleo) {
+  return `<div class="card ${d.kind === 'kpi' ? 'kpi-card' : ''}${nucleo ? ' nucleo' : ''}">
+    <div class="card-h"><span class="grip">${ICO.grip}</span><h3>${tips(esc(d.titulo))}</h3>
+      ${nucleo ? '<span class="clave" title="Pieza clave: le da sentido a esta categoría y no se puede quitar">Clave</span>' : ''}
+      <button class="ayuda" type="button" data-w="${d.id}" aria-label="Definiciones de ${esc(d.titulo)}" title="¿Qué significa?">?</button>
+      ${nucleo ? '' : `<button class="x" type="button" aria-label="Quitar ${esc(d.titulo)} de la pantalla" title="Quitar">×</button>`}</div>
+    ${d.kind === 'kpi' ? '' : `<p class="sub">${tips(esc(d.desc))}</p>`}<div class="body"></div><p class="foot"></p></div>`;
 }
 function agregar(id, pos = {}) {
-  const d = W[id]; if (!d || presentes().includes(id)) return;
-  const unaCol = grid.getColumn() === 1; // en celular las piezas se apilan en el orden en que se agregan
-  grid.addWidget({ id, ...(unaCol ? {} : { x: pos.x, y: pos.y }), w: pos.w ?? d.w, h: pos.h ?? d.h, minW: unaCol ? 1 : 2, minH: d.kind === 'kpi' ? 2 : 3, content: tarjeta(d) });
+  const c = catDe(id); if (!c || presentes(c.id).includes(id)) return;
+  const g = grids[c.id], d = W[id], unaCol = g.getColumn() === 1; // en celular las piezas se apilan en el orden en que se agregan
+  g.addWidget({ id, ...(unaCol ? {} : { x: pos.x, y: pos.y }), w: pos.w ?? d.w, h: pos.h ?? d.h, minW: unaCol ? 1 : 2, minH: d.kind === 'kpi' ? 2 : 3, content: tarjeta(d, id === c.nucleo) });
   dibujar(id);
 }
-const vacio = () => '<div class="vacio"><p>Hay menos de 30 personas con estos filtros, así que no se muestran datos para cuidar la privacidad.</p><button class="btn chico" type="button" data-act="limpiar">Quitar filtros</button></div>';
-// pinta una pieza en cualquier contenedor; `clave` identifica su gráfico ('m:' mosaico, 's:' historia, sin prefijo = tablero)
+const vacio = () => `<div class="vacio"><p>${sinDatos}</p><button class="btn chico" type="button" data-act="limpiar">Quitar filtros</button></div>`;
+// pinta una pieza en cualquier contenedor; `clave` identifica su gráfico ('s:' historia, 'p:' presentación, sin prefijo = tablero)
 function pintar(d, body, foot, clave) {
   if (charts[clave]) { charts[clave].destroy(); delete charts[clave]; }
   if (d.kind === 'kpi' || d.kind === 'html') { body.innerHTML = d.render() || vacio(); foot.textContent = ''; return; }
@@ -302,27 +400,72 @@ function pintar(d, body, foot, clave) {
 }
 function dibujar(id) { const el = elDe(id); if (el) pintar(W[id], $('.body', el), $('.foot', el), id); }
 const limpiarCharts = pre => Object.keys(charts).filter(k => k.startsWith(pre)).forEach(k => { charts[k].destroy(); delete charts[k]; });
-const repintarVista = () => { if (vista === 'mosaico') pintarMosaico(); else if (vista === 'historia') pintarHistoria(); };
-const dibujarTodo = () => { presentes().forEach(dibujar); repintarVista(); resumen(); programar(); };
+const limpiarTablero = () => Object.keys(charts).filter(k => !/^[sp]:/.test(k)).forEach(k => { charts[k].destroy(); delete charts[k]; });
+function textos() {
+  CATS.forEach(c => {
+    $('#intro-' + c.id).innerHTML = tips(c.intro(c));
+    $('#puente-' + c.id).innerHTML = c.puente ? `<span>Y entonces…</span> ${tips(c.puente)}` : '';
+  });
+}
+const repintarVista = () => { if (vista === 'historia') pintarHistoria(); };
+const dibujarTodo = () => { todosPresentes().forEach(dibujar); repintarVista(); resumen(); textos(); programar(); };
 
-grid.on('change', () => { guardarLayout(); programar(); });
-grid.on('added', () => { if (!cargando) { guardarLayout(); refrescarCatalogo(); programar(); } });
-grid.on('removed', (_e, nodos) => { nodos.forEach(n => { charts[n.id]?.destroy(); delete charts[n.id]; }); if (!cargando) { guardarLayout(); refrescarCatalogo(); programar(); } });
-grid.on('dropped', (_e, _prev, nuevo) => {
-  const id = nuevo.id || nuevo.el?.dataset.id;
-  const { x, y } = nuevo;
-  grid.removeWidget(nuevo.el);
-  if (presentes().includes(id)) return destacar(id);
-  agregar(id, { x, y });
-});
-$('#grid').addEventListener('click', e => {
-  const x = e.target.closest('.x');
-  if (x) { grid.removeWidget(x.closest('.grid-stack-item')); return; }
-  const q = e.target.closest('.ayuda');
-  if (q) abrirDefs(termsDe(q.closest('.grid-stack-item').gridstackNode.id));
-});
-document.addEventListener('click', e => { if (e.target.closest('[data-act=limpiar]')) limpiar(); });
 function destacar(id) { const el = elDe(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const c = $('.card', el); c.classList.add('pulso'); setTimeout(() => c.classList.remove('pulso'), 2200); }
+// Arrastrar una pieza hasta el encabezado de su categoría la quita; el núcleo no se puede soltar ahí.
+function arrastre(c, id, on) {
+  const top = $('#top-' + c.id);
+  top.classList.toggle('bloqueado', on && id === c.nucleo);
+  top.classList.toggle('soltar', on && id !== c.nucleo);
+}
+CATS.forEach(c => {
+  const g = grids[c.id] = GridStack.init({
+    column: 12, cellHeight: 84, margin: 8, float: false,
+    acceptWidgets: el => el.classList.contains('cat-item') && el.dataset.cat === c.id, // solo entran piezas del catálogo de esta categoría
+    removable: '#top-' + c.id,
+    draggable: { handle: '.card-h' }, resizable: { handles: 'se' },
+    columnOpts: { breakpoints: [{ w: 700, c: 1 }] },
+  }, '#grid-' + c.id);
+  const cambio = () => { if (!cargando) { guardarLayout(); refrescarCatalogos(); textos(); programar(); } };
+  g.on('change', () => { guardarLayout(); programar(); });
+  g.on('added', cambio);
+  g.on('removed', (_e, ns) => {
+    ns.forEach(n => {
+      charts[n.id]?.destroy(); delete charts[n.id];
+      if (!cargando && n.id === c.nucleo) setTimeout(() => agregar(n.id, n), 0); // el núcleo no se quita: vuelve a su lugar
+    });
+    cambio();
+  });
+  g.on('dropped', (_e, _prev, nuevo) => {
+    const id = nuevo.id || nuevo.el?.dataset.id, { x, y } = nuevo;
+    g.removeWidget(nuevo.el);
+    if (presentes(c.id).includes(id)) return destacar(id);
+    agregar(id, { x, y });
+  });
+  g.on('dragstart', (_e, el) => arrastre(c, el.gridstackNode?.id, true));
+  g.on('dragstop', () => arrastre(c, null, false));
+});
+$('#cats').addEventListener('click', e => {
+  const a = e.target.closest('.cat-add');
+  if (a) { const p = $('#panel-' + a.dataset.cat); p.hidden = !p.hidden; a.setAttribute('aria-expanded', !p.hidden); return; }
+  const it = e.target.closest('.cat-item'); if (it) return agregar(it.dataset.id);
+  const x = e.target.closest('.x'); if (x) { const el = x.closest('.grid-stack-item'); el.gridstackNode.grid.removeWidget(el); }
+});
+$('#cats').addEventListener('keydown', e => { const it = e.target.closest('.cat-item'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); agregar(it.dataset.id); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-act=limpiar]')) limpiar(); });
+
+/* ---------- catálogo de cada categoría ---------- */
+function catalogo(c) {
+  const on = new Set(presentes(c.id)), libres = c.piezas.filter(id => !on.has(id)), panel = $('#panel-' + c.id);
+  // Solo se listan las piezas que NO están en pantalla; las visibles desaparecen del catálogo.
+  panel.innerHTML = libres.length
+    ? `<p class="panel-t">Arrastrá una pieza hasta la categoría o hacé clic para sumarla. Para quitar una, arrastrala hasta acá arriba.</p><div class="panel-items">${libres.map(id => { const d = W[id];
+      return `<div class="cat-item" data-id="${id}" data-cat="${c.id}" gs-id="${id}" gs-w="${d.w}" gs-h="${d.h}" tabindex="0" role="button" aria-label="Agregar ${esc(d.titulo)}">
+        <span class="ico">${ICO[d.ico]}</span><span><span class="t">${esc(d.titulo)}</span><br><span class="dsc">${esc(d.desc)}</span></span></div>`; }).join('')}</div>`
+    : '<p class="cat-vacio">Ya está todo en pantalla. Para quitar una pieza, arrastrala hasta acá arriba o tocá su ×.</p>';
+  $('.badge', $('#top-' + c.id)).textContent = libres.length || '';
+  GridStack.setupDragIn([...panel.querySelectorAll('.cat-item')], { appendTo: 'body', helper: 'clone', handle: '.cat-item' });
+}
+const refrescarCatalogos = () => setTimeout(() => CATS.forEach(catalogo), 0);
 
 /* ---------- filtros ---------- */
 function armarFiltros() {
@@ -340,50 +483,7 @@ function limpiar() { DIMS.forEach(d => (filters[d] = T)); sincronizarFiltros(); 
 $('#filtros').addEventListener('change', e => { const d = e.target.dataset.dim; if (d) { filters[d] = e.target.value; sincronizarFiltros(); dibujarTodo(); } });
 $('#filtros').addEventListener('click', e => { if (e.target.id === 'f-limpiar') limpiar(); });
 $('#resumen').addEventListener('click', e => { const d = e.target.dataset.quitar; if (d) { filters[d] = T; sincronizarFiltros(); dibujarTodo(); } });
-
-/* ---------- menú de catálogo ---------- */
-const drawer = $('#drawer');
-function catalogo() {
-  const on = new Set(presentes());
-  // Solo se listan las piezas que NO están en pantalla; las visibles desaparecen del catálogo.
-  const html = GRUPOS.map(g => {
-    const libres = Object.values(W).filter(d => d.grupo === g && !on.has(d.id));
-    return !libres.length ? '' : `<h3 class="cat-grupo">${g}</h3>` + libres.map(d =>
-      `<div class="cat-item" data-id="${d.id}" tabindex="0" role="button" aria-label="Agregar ${esc(d.titulo)}">
-        <span class="ico">${ICO[d.ico]}</span><span><span class="t">${esc(d.titulo)}</span><br><span class="dsc">${esc(d.desc)}</span></span>
-        <span class="est">+ Agregar</span></div>`).join('');
-  }).join('');
-  $('#catalogo').innerHTML = html || '<p class="cat-vacio">Ya tenés todo en pantalla. Para quitar una tarjeta, arrastrala hasta acá o tocá su ×.</p>';
-  const libres = [...document.querySelectorAll('#catalogo .cat-item')];
-  libres.forEach(el => { // GridStack lee el tamaño y el id del widget desde estos atributos
-    const d = W[el.dataset.id];
-    el.setAttribute('gs-id', d.id); el.setAttribute('gs-w', d.w); el.setAttribute('gs-h', d.h);
-  });
-  GridStack.setupDragIn(libres, { appendTo: 'body', helper: 'clone', handle: '.cat-item' });
-}
-const refrescarCatalogo = () => setTimeout(catalogo, 0);
-$('#catalogo').addEventListener('click', e => { const it = e.target.closest('.cat-item'); if (it) agregar(it.dataset.id); });
-$('#catalogo').addEventListener('keydown', e => { const it = e.target.closest('.cat-item'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); agregar(it.dataset.id); } });
-
-// Arrastrar una tarjeta hasta el catálogo la quita del tablero (GridStack: removable).
-// Si el catálogo está cerrado, se muestra mientras dura el arrastre y se esconde al soltar.
-let abiertoPorArrastre = false;
-grid.on('dragstart', () => {
-  drawer.classList.add('soltar');
-  if (drawer.hidden) { drawer.hidden = false; abiertoPorArrastre = true; }
-});
-grid.on('dragstop', () => {
-  drawer.classList.remove('soltar');
-  if (abiertoPorArrastre) { abiertoPorArrastre = false; setTimeout(() => { if (!document.body.classList.contains('cat-abierto')) drawer.hidden = true; }, 250); }
-});
-function abrirCatalogo(abrir) {
-  drawer.hidden = !abrir; document.body.classList.toggle('cat-abierto', abrir);
-  $('#btn-cat').setAttribute('aria-expanded', abrir);
-  setTimeout(() => window.dispatchEvent(new Event('resize')), 220);
-}
-$('#btn-cat').addEventListener('click', () => abrirCatalogo(drawer.hidden));
-$('#cat-cerrar').addEventListener('click', () => abrirCatalogo(false));
-$('#btn-reset').addEventListener('click', () => { guardar(null); cargarLayout(DEFAULT); limpiar(); });
+$('#btn-reset').addEventListener('click', () => { guardar(null); cargarLayout(); limpiar(); });
 
 /* ---------- lupa ---------- */
 const lupa = $('#lupa'), lf = Object.fromEntries(DIMS.map(d => [d, T]));
@@ -401,7 +501,7 @@ $('#lupa-q').addEventListener('input', e => {
   const partes = e.target.value.split(',').map(norm).map(s => s.trim()).filter(s => s.length > 1);
   DIMS.forEach(d => (lf[d] = T));
   const hecho = new Set();
-  const modos = [(a, b) => a === b, (a, b) => a.startsWith(b), (a, b) => b.length > 2 && a.includes(b)]; // primero lo más exacto
+  const modos = [(a, b2) => a === b2, (a, b2) => a.startsWith(b2), (a, b2) => b2.length > 2 && a.includes(b2)]; // primero lo más exacto
   partes.forEach(p => {
     for (const modo of modos) for (const d of DIMS) {
       if (hecho.has(d)) continue;
@@ -413,168 +513,161 @@ $('#lupa-q').addEventListener('input', e => {
 });
 $('#lupa-limpiar').addEventListener('click', () => { DIMS.forEach(d => (lf[d] = T)); $('#lupa-q').value = ''; pintarLupa(); });
 $('#lupa-aplicar').addEventListener('click', () => { DIMS.forEach(d => (filters[d] = lf[d])); sincronizarFiltros(); dibujarTodo(); cerrarLupa(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!lupa.hidden) cerrarLupa(); else if (!elDefs.hidden) elDefs.hidden = true; else if (!drawer.hidden) abrirCatalogo(false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!lupa.hidden) cerrarLupa(); else if (!tip.hidden) ocultarTip(); } });
 
-/* ---------- definiciones ---------- */
-const DEFS = {
-  muestra: ['Muestra', '50.000 personas humanas de CABA elegidas al azar de la Central de Deudores y seguidas durante 24 meses (oct-2024 a sep-2026). Sirve para estimar cómo es el total.'],
-  cendeu: ['Central de Deudores (CENDEU)', 'Registro del BCRA donde los bancos y otras entidades informan, mes a mes, qué deudas tiene cada persona y cómo las paga.'],
-  situacion: ['Situación BCRA', 'Califica el atraso de una deuda: 1 normal (hasta 31 días), 2 riesgo bajo (hasta 90), 3 riesgo medio (hasta 180), 4 riesgo alto (hasta un año) y 5 irrecuperable (más de un año). Si la persona tiene varias deudas, se toma la peor.'],
-  mora: ['Mora', 'Persona cuya peor situación en el mes es 3 o más: más de 90 días de atraso. El porcentaje se calcula sobre todas las personas del grupo, tengan deuda o no.'],
-  sin_deuda: ['Con deuda y sin deuda hoy', 'Con deuda: tiene al menos una deuda informada en sep-2026. Sin deuda hoy no quiere decir que no necesite crédito: puede ser que no acceda a él.'],
-  mediana: ['Mediana', 'El valor del medio: la mitad de las personas está por debajo y la otra mitad por encima. A diferencia del promedio, no la distorsionan unas pocas deudas enormes.'],
-  real: ['Pesos reales y nominales', 'Nominal es el monto en pesos de cada mes. Real es ese mismo monto llevado a pesos de sep-2026 con el IPC, para comparar sin que la inflación confunda.'],
-  entidad: ['Entidad', 'Banco, financiera, fintech u otra empresa que presta plata e informa la deuda al BCRA.'],
-  pts: ['Puntos porcentuales', 'La diferencia entre dos porcentajes: de 24 % a 26 % son 2 puntos.'],
-  persona_tipo: ['Persona tipo', 'Un perfil armado combinando filtros (edad, empleo, ingresos, vehículo). No es una persona real: muestra los datos agregados de todas las que cumplen ese perfil.'],
-  privacidad: ['Privacidad', `Solo se muestran datos agregados. Los grupos de menos de ${M.min_casos} personas no se muestran, para que nadie pueda ser identificado.`],
-};
-const elDefs = $('#defs');
-const defHtml = k => `<div class="def"><b>${DEFS[k][0]}</b>${DEFS[k][1]}</div>`;
-function abrirDefs(sel = []) {
-  const resto = Object.keys(DEFS).filter(k => !sel.includes(k));
-  $('#defs-lista').innerHTML = (sel.length ? `<h3 class="cat-grupo">Para esta pieza</h3>${sel.map(defHtml).join('')}<h3 class="cat-grupo">Las demás</h3>` : '') + resto.map(defHtml).join('');
-  elDefs.hidden = false; $('.modal-caja', elDefs).scrollTop = 0;
-}
-$('#btn-defs').addEventListener('click', () => abrirDefs());
-elDefs.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) { elDefs.hidden = true; $('#btn-defs').focus(); } });
-
-/* ---------- historia (capítulos) ----------
-   Cada capítulo toma una pieza del catálogo y le suma un texto que se arma con los datos filtrados,
-   las definiciones que hacen falta y un puente hacia la pregunta siguiente. */
-const b = t => `<b>${t}</b>`;
-const pts = x => Math.abs(x).toLocaleString('es-AR', { maximumFractionDigits: 1 });
-const con = (dim, v) => `${DIM_LABEL[dim].toLowerCase()} «${esc(v)}»`;
-function extremos(dim, fn) {
-  const s = porDim(dim); if (!s || s.ok.length < 2) return null;
-  // los grupos «Sin dato» / «Revisar» son de calidad de datos: no cuentan como una conclusión
-  const v = s.ok.filter(f => !/sin dato|revisar/i.test(f.v)).map(f => ({ v: f.v, x: fn(f.r) })).sort((p, q) => q.x - p.x);
-  return v.length < 2 ? null : { alto: v[0], bajo: v[v.length - 1] };
-}
-const moraTxt = (dim, intro) => () => { const e = extremos(dim, moraPct); return e && `${intro} Con ${con(dim, e.alto.v)}, ${b(fmtP(e.alto.x))} está en mora; con ${con(dim, e.bajo.v)}, ${b(fmtP(e.bajo.x))}. Son ${b(pts(e.alto.x - e.bajo.x) + ' puntos')} de diferencia.`; };
-const inclTxt = (dim, intro) => () => { const e = extremos(dim, deudaPct); return e && `${intro} Con ${con(dim, e.alto.v)}, ${b(fmtP(e.alto.x, 0))} tiene alguna deuda; con ${con(dim, e.bajo.v)}, ${b(fmtP(e.bajo.x, 0))}. Quedar afuera del crédito no es parejo.`; };
-const serieTxt = (campo, que) => () => {
+/* ---------- historia ----------
+   Un capítulo por categoría, en el orden del tablero y con las piezas que el usuario dejó (el núcleo siempre está).
+   Los textos se arman con los datos y los filtros activos. */
+const moraNota = dim => () => { const e = extremos(dim, moraPct); return e && `Con ${con(dim, e.alto.v)}, ${b(fmtP(e.alto.x))} está en mora; con ${con(dim, e.bajo.v)}, ${b(fmtP(e.bajo.x))}. Son ${b(pts(e.alto.x - e.bajo.x) + ' puntos')} de diferencia.`; };
+const serieNota = (campo, que) => () => {
   const a = serieActual(); if (!a) return '';
   const { s } = a, m = s.meses, v = m.map(x => (x[campo] / s.n) * 100), u = v.length - 1, mx = v.indexOf(Math.max(...v));
   return `${que} pasó de ${b(fmtP(v[0]))} en ${mesLabel(m[0].periodo)} a ${b(fmtP(v[u]))} en ${mesLabel(m[u].periodo)} (${delta(v[u] - v[0])} puntos). `
     + (mx === u ? 'Es el valor más alto de los 24 meses.' : `El máximo fue en ${mesLabel(m[mx].periodo)}, con ${fmtP(v[mx])}.`) + (activos().length ? ` Datos de: ${esc(a.label)}.` : '');
 };
-const ACTOS = [
-  { t: 'La foto', d: 'Primero, quiénes son y cuánto deben.' },
-  { t: '¿Quién se atrasa?', d: 'Ahora, quiénes tienen más chances de caer en mora.' },
-  { t: 'El paso del tiempo', d: 'Hasta acá vimos septiembre de 2026. ¿Cómo llegamos?' },
-  { t: 'Quiénes quedan afuera', d: 'Lo opuesto a la mora: la gente que no accede al crédito.' },
-  { t: 'Antes de concluir', d: 'Qué dicen y qué no dicen estos números.' },
-];
-const CAPS = [
-  { a: 0, w: 'ficha', t: 'Así se ve la muestra', terms: ['muestra', 'cendeu', 'persona_tipo'], puente: 'Para entender estos números, miremos cómo se reparten las personas según su situación.',
-    texto: () => { const r = rowFor(); return r && `Esta es la historia de ${b(fmtN(r.n))} personas ${activos().length ? 'con el perfil que elegiste' : 'de CABA'} que figuran en la Central de Deudores del BCRA, seguidas durante 24 meses. En septiembre de 2026, ${b(fmtP(deudaPct(r), 0))} tiene alguna deuda y ${b(fmtP(moraPct(r)))} está en mora. Vamos de lo general a lo particular: cuánto se debe, quién se atrasa, cómo cambió y quién queda afuera.`; } },
-  { a: 0, w: 'situaciones', terms: ['situacion', 'mora', 'sin_deuda'], puente: 'Ya sabemos cuántos deben. ¿Y cuánto debe cada uno?',
-    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; return `${b(fmtP(((r.n - r.con_deuda) / r.n) * 100, 0))} no tiene deuda hoy. De quienes sí deben, ${b(fmtP((r.situaciones[0] / r.con_deuda) * 100, 0))} está al día (situación 1). El resto se atrasa: desde la situación 3 se cuenta como mora, y eso es ${b(fmtP(moraPct(r)))} del total.`; } },
-  { a: 0, w: 'hist_deuda', terms: ['mediana', 'real'], puente: 'Falta un dato de la foto: con cuántas entidades se reparte esa deuda.',
-    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const i = r.hist_deuda.indexOf(Math.max(...r.hist_deuda)); return `La deuda típica (la mediana) es ${b(fmtM(r.mediana_real))}, en pesos de sep-2026: la mitad de quienes deben tiene menos que eso y la otra mitad más. El tramo con más personas es el de ${b(M.etiquetas_deuda[i])}.`; } },
-  { a: 0, w: 'entidades', terms: ['entidad', 'mediana'], puente: 'Con la foto completa, vamos a la pregunta clave: ¿quién se atrasa?',
-    texto: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const dos = ((r.con_deuda - r.entidades[0]) / r.con_deuda) * 100, m = r.mediana_entidades; return `La mitad de quienes deben tiene deuda en ${b(m.toLocaleString('es-AR') + (m === 1 ? ' entidad' : ' entidades'))} o menos, y ${b(fmtP(dos, 0))} debe en 2 o más.`; } },
-  { a: 1, w: 'mora_edad', terms: ['mora', 'pts'], puente: 'La edad es una pista. Sigamos con el tipo de empleo.',
-    texto: moraTxt('edad', 'Primera pista: la edad.') },
-  { a: 1, w: 'mora_empleo', terms: ['mora', 'pts'], puente: '¿Y los ingresos? Veamos si ordenan el mapa.',
-    texto: moraTxt('empleo', 'Segunda pista: de qué vive cada persona.') },
-  { a: 1, w: 'mora_ingresos', terms: ['mora', 'pts'], puente: 'Falta una señal más: si la persona figura con vehículo.',
-    texto: moraTxt('ingresos', 'Tercera pista: cuánto gana.') },
-  { a: 1, w: 'mora_vehiculo', terms: ['mora', 'pts'], puente: 'Esto fue una foto de septiembre de 2026. Ahora, la película: ¿cómo llegamos hasta acá?',
-    texto: moraTxt('vehiculo', 'Cuarta pista: el vehículo.') },
-  { a: 2, w: 'serie_con_deuda', terms: ['sin_deuda'], puente: 'Más gente con deuda no siempre es peor. Veamos si también cambió la mora.',
-    texto: serieTxt('con_deuda', 'El porcentaje de personas con deuda') },
-  { a: 2, w: 'serie_mora', terms: ['mora', 'pts'], puente: 'Y los montos: ¿crecieron más o menos que los precios?',
-    texto: serieTxt('en_mora', 'El porcentaje de personas en mora') },
-  { a: 2, w: 'serie_deuda', terms: ['mediana', 'real'], puente: 'Hasta acá miramos a quienes tienen deuda. ¿Y quienes no la tienen?',
-    texto: () => {
-      const a = serieActual(); if (!a) return '';
-      const m = a.s.meses, p = m[0], u = m[m.length - 1]; if (!p.mediana_nominal || !p.mediana_real) return '';
-      const cr = (x1, x0) => delta((x1 / x0 - 1) * 100) + '%';
-      return `En pesos de cada mes, la deuda mediana pasó de ${b(fmtM(p.mediana_nominal))} a ${b(fmtM(u.mediana_nominal))} (${cr(u.mediana_nominal, p.mediana_nominal)}). Pero esos pesos valen cada vez menos: en pesos de sep-2026 pasó de ${b(fmtM(p.mediana_real))} a ${b(fmtM(u.mediana_real))} (${cr(u.mediana_real, p.mediana_real)}). La diferencia entre las dos líneas es la inflación.`;
-    } },
-  { a: 3, w: 'inclusion_edad', terms: ['sin_deuda', 'pts'], puente: 'Veamos si pasa lo mismo según el tipo de empleo.',
-    texto: inclTxt('edad', 'Mirá ahora al otro lado.') },
-  { a: 3, w: 'inclusion_empleo', terms: ['sin_deuda'], puente: 'Y por último, los ingresos.',
-    texto: inclTxt('empleo', 'Según de qué vive cada persona.') },
-  { a: 3, w: 'inclusion_ingresos', terms: ['sin_deuda'], puente: 'Para cerrar: qué cuidados hay que tener con todo esto.',
-    texto: inclTxt('ingresos', 'Y según cuánto gana.') },
-  { a: 4, w: 'limites', terms: ['muestra', 'privacidad', 'pts'], puente: '',
-    texto: () => 'Llegaste al final del recorrido. Antes de sacar conclusiones, mirá qué mide cada número y qué no dice: ahí está la diferencia entre ver un dato y entenderlo.' },
-];
-// las cifras clave comparten capítulo con la ficha; el resto de las piezas tiene el suyo
-const capDe = id => Math.max(0, CAPS.findIndex(c => c.w === id));
-const KT = { kpi_personas: ['muestra'], kpi_mora: ['mora', 'pts'], kpi_deuda: ['mediana', 'real'], kpi_entidades: ['entidad', 'mediana'], kpi_con_deuda: ['sin_deuda'] };
-const termsDe = id => KT[id] || CAPS[capDe(id)].terms;
-
-function pintarHistoria() {
-  limpiarCharts('s:');
-  const c = CAPS[cap], d = W[c.w];
-  $('#hist-prog').innerHTML = CAPS.map((x, i) => `<button type="button" class="paso${i === cap ? ' on' : i < cap ? ' hecho' : ''}${i && CAPS[i - 1].a !== x.a ? ' nuevo' : ''}" data-cap="${i}" title="${esc(W[x.w].titulo)}" aria-label="Capítulo ${i + 1}: ${esc(W[x.w].titulo)}"${i === cap ? ' aria-current="step"' : ''}></button>`).join('');
-  $('#cap-acto').textContent = `Acto ${c.a + 1} · ${ACTOS[c.a].t} · capítulo ${cap + 1} de ${CAPS.length}`;
-  $('#cap-titulo').textContent = c.t || d.titulo;
-  $('#cap-texto').innerHTML = c.texto() || ACTOS[c.a].d;
-  $('#cap-defs').innerHTML = `<details class="defs-cap" open><summary>Para entender esto</summary>${c.terms.map(defHtml).join('')}</details>`;
-  $('#cap-puente').innerHTML = c.puente ? `<span>Y entonces…</span>${c.puente}` : '';
-  const body = $('#cap-body');
-  body.classList.toggle('auto', d.kind === 'html');
-  pintar(d, body, $('#cap-foot'), 's:' + d.id);
-  $('#cap-ant').disabled = cap === 0;
-  $('#cap-sig').textContent = cap === CAPS.length - 1 ? 'Ver el mosaico' : 'Siguiente →';
+const NOTAS = {
+  situaciones: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; return `${b(fmtP(((r.n - r.con_deuda) / r.n) * 100, 0))} no tiene deuda hoy. De quienes sí deben, ${b(fmtP((r.situaciones[0] / r.con_deuda) * 100, 0))} está al día (situación 1). El resto se atrasa: desde la situación 3 se cuenta como mora, y eso es ${b(fmtP(moraPct(r)))} del total.`; },
+  hist_deuda: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const i = r.hist_deuda.indexOf(Math.max(...r.hist_deuda)); return `La deuda mediana es ${b(fmtM(r.mediana_real))} en pesos reales de sep-2026. El tramo con más personas es el de ${b(M.etiquetas_deuda[i])}.`; },
+  entidades: () => { const r = rowFor(); if (!r || !r.con_deuda) return ''; const m = r.mediana_entidades, dos = ((r.con_deuda - r.entidades[0]) / r.con_deuda) * 100; return `La mitad de quienes deben tiene deuda en ${b(m.toLocaleString('es-AR') + (m === 1 ? ' entidad' : ' entidades'))} o menos, y ${b(fmtP(dos, 0))} debe en 2 o más.`; },
+  mora_edad: moraNota('edad'), mora_empleo: moraNota('empleo'), mora_ingresos: moraNota('ingresos'), mora_vehiculo: moraNota('vehiculo'),
+  serie_con_deuda: serieNota('con_deuda', 'El porcentaje de personas con deuda'),
+  serie_mora: serieNota('en_mora', 'El porcentaje de personas en mora'),
+  serie_deuda: () => { const a = serieActual(); if (!a) return ''; const m = a.s.meses, p = m[0], u = m[m.length - 1]; if (!p.mediana_nominal || !p.mediana_real) return ''; const cr = (x1, x0) => delta((x1 / x0 - 1) * 100) + '%';
+    return `En pesos de cada mes, la deuda mediana pasó de ${b(fmtM(p.mediana_nominal))} a ${b(fmtM(u.mediana_nominal))} (${cr(u.mediana_nominal, p.mediana_nominal)}). En pesos reales de sep-2026 pasó de ${b(fmtM(p.mediana_real))} a ${b(fmtM(u.mediana_real))} (${cr(u.mediana_real, p.mediana_real)}).`; },
+};
+const piezasDe = c => { const ids = nodos(c.id).slice().sort((p, q) => p.y - q.y || p.x - q.x).map(n => n.id); return [c.nucleo, ...ids.filter(id => id !== c.nucleo)]; };
+const pieza = id => { const d = W[id], nt = NOTAS[id]?.();
+  return `<article class="hpieza ${d.kind === 'kpi' ? 'kpi-card' : ''}" data-w="${id}"><div class="hp-h"><h3>${tips(esc(d.titulo))}</h3><button class="ayuda" type="button" data-w="${id}" aria-label="Definiciones de ${esc(d.titulo)}" title="¿Qué significa?">?</button></div>
+    ${nt ? `<p class="nota">${tips(nt)}</p>` : ''}<div class="body"></div><p class="foot"></p></article>`; };
+function capHtml(c, i, pre = '') {
+  const ids = piezasDe(c), kp = ids.filter(id => W[id].kind === 'kpi'), resto = ids.filter(id => W[id].kind !== 'kpi');
+  return `<section class="hcap" id="${pre}hcap-${i}" data-cap="${i}">
+    <p class="cap-acto rev">Capítulo ${i + 1} de ${CATS.length}</p>
+    <h2 class="rev">${esc(c.t)}</h2>
+    <p class="cap-texto rev">${tips(c.intro(c))}</p>
+    ${kp.length ? `<div class="hkpis rev">${kp.map(pieza).join('')}</div>` : ''}
+    ${resto.length ? `<div class="hpiezas rev">${resto.map(pieza).join('')}</div>` : ''}
+    ${c.puente ? `<p class="cap-puente rev"><span>Y entonces…</span>${tips(c.puente)}</p>` : ''}
+  </section>`;
 }
-
-/* ---------- mosaico ---------- */
-function pintarMosaico() {
-  limpiarCharts('m:');
-  const tile = (id, n) => `<article class="tile${W[id].kind === 'kpi' ? ' kpi-card' : ''}" tabindex="0" role="button" data-w="${id}" data-cap="${capDe(id)}" aria-label="Abrir en la historia: ${esc(W[id].titulo)}">${n ? `<span class="tile-n">${n}</span>` : ''}<h3>${esc(W[id].titulo)}</h3><div class="body"></div><p class="foot"></p></article>`;
-  $('#v-mosaico').innerHTML = `<h2 class="mos-acto">Cifras clave</h2><div class="mos-grid">${Object.values(W).filter(d => d.kind === 'kpi').map(d => tile(d.id)).join('')}</div>`
-    + ACTOS.map((a, i) => `<h2 class="mos-acto"><small>Acto ${i + 1}</small>${a.t}</h2><p class="mos-intro">${a.d}</p><div class="mos-grid">${CAPS.map((c, j) => (c.a === i ? tile(c.w, j + 1) : '')).join('')}</div>`).join('');
-  document.querySelectorAll('#v-mosaico .tile').forEach(t => {
-    const d = W[t.dataset.w], body = $('.body', t);
-    if (d.kind === 'html') { body.classList.add('auto'); body.innerHTML = `<p class="desc">${esc(d.desc)}</p>`; } else pintar(d, body, $('.foot', t), 'm:' + d.id);
+// los gráficos de la historia se dibujan (y se animan) recién cuando aparecen en pantalla
+const pendientes = new WeakMap();
+const ioPieza = new IntersectionObserver(es => es.forEach(en => {
+  if (!en.isIntersecting) return;
+  ioPieza.unobserve(en.target); ANIM = 900; pendientes.get(en.target)?.(); ANIM = 200;
+}), { threshold: 0.2 });
+function marcarCap() { // capítulo actual = el último cuyo comienzo ya pasó el 40% de la pantalla (o el último, si se llegó al final)
+  if (vista !== 'historia') return;
+  const secs = [...document.querySelectorAll('#hist-cuerpo .hcap')]; let cur = 0;
+  secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.4) cur = i; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs.length - 1;
+  document.querySelectorAll('#hist-prog .paso').forEach(x => x.classList.toggle('on', +x.dataset.cap === cur));
+}
+window.addEventListener('scroll', () => requestAnimationFrame(marcarCap), { passive: true });
+function pintarPiezas(raiz, prefijo, perezoso) {
+  raiz.querySelectorAll('.hpieza').forEach(p => {
+    const d = W[p.dataset.w], body = $('.body', p);
+    if (d.kind === 'html') body.classList.add('auto');
+    const dibujarla = () => pintar(d, body, $('.foot', p), prefijo + d.id);
+    if (perezoso && d.kind === 'chart') { pendientes.set(p, dibujarla); ioPieza.observe(p); } else dibujarla();
   });
 }
-const abrirTile = t => mostrarVista('historia', +t.dataset.cap);
-$('#v-mosaico').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t && !e.target.closest('[data-act]')) abrirTile(t); });
-$('#v-mosaico').addEventListener('keydown', e => { const t = e.target.closest('.tile'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirTile(t); } });
-
-/* ---------- vistas ---------- */
-const VISTAS = { tablero: '#v-tablero', mosaico: '#v-mosaico', historia: '#v-historia' };
-function mostrarVista(v, c) {
-  vista = v; if (c != null) cap = Math.max(0, Math.min(CAPS.length - 1, c));
-  Object.keys(VISTAS).forEach(k => ($(VISTAS[k]).hidden = k !== v));
-  document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-  $('#btn-cat').hidden = $('#btn-reset').hidden = v !== 'tablero'; // el catálogo y restablecer son del tablero
-  if (v !== 'tablero') abrirCatalogo(false); else setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
-  limpiarCharts('m:'); limpiarCharts('s:');
-  repintarVista();
-  history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#' + v + (v === 'historia' ? '/' + (cap + 1) : ''));
-  window.scrollTo(0, 0);
+function pintarHistoria() {
+  limpiarCharts('s:'); ioPieza.disconnect();
+  const raiz = $('#hist-cuerpo');
+  raiz.innerHTML = CATS.map((c, i) => capHtml(c, i)).join('');
+  pintarPiezas(raiz, 's:', true);
+  marcarCap();
 }
-document.querySelector('.vistas').addEventListener('click', e => { const x = e.target.closest('button'); if (x) mostrarVista(x.dataset.vista); });
-$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) mostrarVista('historia', +x.dataset.cap); });
-$('#cap-ant').addEventListener('click', () => mostrarVista('historia', cap - 1));
-$('#cap-sig').addEventListener('click', () => (cap === CAPS.length - 1 ? mostrarVista('mosaico') : mostrarVista('historia', cap + 1)));
-document.addEventListener('keydown', e => { // ← y → pasan de capítulo
-  if (vista !== 'historia' || e.ctrlKey || e.metaKey || e.altKey || !lupa.hidden || !elDefs.hidden || e.target.closest?.('select,input,textarea')) return;
-  if (e.key === 'ArrowRight' && cap < CAPS.length - 1) mostrarVista('historia', cap + 1);
-  else if (e.key === 'ArrowLeft' && cap > 0) mostrarVista('historia', cap - 1);
+$('#hist-prog').innerHTML = CATS.map((c, i) => `<button type="button" class="paso" data-cap="${i}">${i + 1}. ${esc(c.t)}</button>`).join('');
+$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) $('#hcap-' + x.dataset.cap).scrollIntoView({ behavior: 'smooth' }); });
+
+/* ---------- presentación (pantalla completa, un capítulo por vez) ---------- */
+const pres = $('#pres');
+let ps = 0;
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function contar(el) { // los números suben hasta su valor
+  const t = el.textContent, m = t.match(/\d[\d.]*(?:,\d+)?/); if (!m) return;
+  const dec = (m[0].split(',')[1] || '').length, fin = parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
+  const pre = t.slice(0, m.index), post = t.slice(m.index + m[0].length), t0 = performance.now(), dur = 1300;
+  const paso = ts => { const k = Math.min(1, (ts - t0) / dur); el.textContent = pre + (fin * (1 - Math.pow(1 - k, 3))).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + post; if (k < 1) requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+  setTimeout(() => (el.textContent = t), dur + 200); // por si el navegador pausó la animación
+}
+function irSlide(i) {
+  ps = Math.max(0, Math.min(CATS.length - 1, i));
+  limpiarCharts('p:');
+  const cont = $('#pres-slide'), c = CATS[ps];
+  cont.innerHTML = capHtml(c, ps, 'p-');
+  cont.querySelectorAll('.rev').forEach((el, k) => el.style.setProperty('--i', k));
+  ANIM = sinMovimiento() ? 0 : 1400; pintarPiezas(cont, 'p:', false); ANIM = 200;
+  if (!sinMovimiento()) cont.querySelectorAll('.kpi .v').forEach(contar);
+  cont.scrollTop = 0;
+  $('#pres-dots').innerHTML = CATS.map((x, k) => `<i class="${k === ps ? 'on' : k < ps ? 'hecho' : ''}" title="${esc(x.t)}"></i>`).join('');
+  $('#pres-ant').disabled = ps === 0;
+  $('#pres-sig').textContent = ps === CATS.length - 1 ? 'Terminar' : 'Siguiente →';
+}
+function abrirPres(i = 0) {
+  ocultarTip(); pres.hidden = false; document.body.classList.add('presentando');
+  try { pres.requestFullscreen?.().catch(() => {}); } catch { /* sin pantalla completa */ }
+  irSlide(i);
+}
+function cerrarPres() {
+  pres.hidden = true; document.body.classList.remove('presentando'); limpiarCharts('p:'); ocultarTip();
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+$('#btn-pres').addEventListener('click', () => abrirPres(0));
+$('#pres-cerrar').addEventListener('click', cerrarPres);
+$('#pres-ant').addEventListener('click', () => irSlide(ps - 1));
+$('#pres-sig').addEventListener('click', () => (ps === CATS.length - 1 ? cerrarPres() : irSlide(ps + 1)));
+$('#pres-slide').addEventListener('click', e => { if (!e.target.closest('button,.t,.ayuda,canvas')) irSlide(ps + 1); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !pres.hidden) cerrarPres(); });
+document.addEventListener('keydown', e => {
+  if (pres.hidden) return;
+  const k = e.key, boton = e.target.closest?.('button');
+  if (k === 'Escape') cerrarPres();
+  else if (k === 'ArrowRight' || k === 'PageDown' || ((k === ' ' || k === 'Enter') && !boton)) { e.preventDefault(); if (ps < CATS.length - 1) irSlide(ps + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); irSlide(ps - 1); }
+  else if (k === 'Home') irSlide(0);
+  else if (k === 'End') irSlide(CATS.length - 1);
 });
 
+/* ---------- vistas ---------- */
+let vista = 'tablero';
+function mostrarVista(v, c) {
+  vista = v;
+  $('#v-tablero').hidden = v !== 'tablero'; $('#v-historia').hidden = v !== 'historia';
+  document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  $('#btn-reset').hidden = v !== 'tablero'; // restablecer es del tablero
+  limpiarCharts('s:'); repintarVista();
+  if (v === 'tablero') setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+  history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#' + v + (c != null ? '/' + (c + 1) : ''));
+  if (v === 'historia' && c != null) $('#hcap-' + c)?.scrollIntoView(); else window.scrollTo(0, 0);
+}
+document.querySelector('.vistas').addEventListener('click', e => { const x = e.target.closest('button'); if (x) mostrarVista(x.dataset.vista); });
+
 /* ---------- arranque ---------- */
-function cargarLayout(lista) {
+function cargarLayout(obj = {}) {
   cargando = true;
-  grid.removeAll();
-  Object.keys(charts).forEach(k => { charts[k].destroy(); delete charts[k]; });
-  grid.batchUpdate();
-  lista.filter(i => W[i.id]).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => agregar(i.id, i));
-  grid.batchUpdate(false);
+  limpiarTablero();
+  CATS.forEach(c => {
+    const g = grids[c.id];
+    g.removeAll();
+    let lista = (obj[c.id] || c.base).filter(i => c.piezas.includes(i.id));
+    if (!lista.some(i => i.id === c.nucleo)) lista = [c.base.find(i => i.id === c.nucleo) || { id: c.nucleo }, ...lista]; // el núcleo siempre está
+    g.batchUpdate();
+    lista.slice().sort((p, q) => (p.y ?? 0) - (q.y ?? 0) || (p.x ?? 0) - (q.x ?? 0)).forEach(i => agregar(i.id, i));
+    g.batchUpdate(false);
+  });
   cargando = false;
-  guardarLayout(); catalogo(); resumen(); repintarVista();
+  guardarLayout(); CATS.forEach(catalogo); resumen(); textos(); repintarVista();
 }
 armarFiltros(); sincronizarFiltros();
-cargarLayout(guardado() || DEFAULT);
-ultimo = snap(); colUltimo = grid.getColumn(); // estado inicial: a partir de acá se puede deshacer
-{ const [v, c] = location.hash.slice(1).split('/'); if (Object.hasOwn(VISTAS, v)) mostrarVista(v, (+c || 1) - 1); } // enlace directo: #mosaico, #historia/5
+cargarLayout(guardado() || {});
+ultimo = snap(); colUltimo = columna(); // estado inicial: a partir de acá se puede deshacer
+{ // enlace directo: #historia, #historia/3 o #presentacion/2
+  const [v, c] = location.hash.slice(1).split('/'), n = (+c || 1) - 1;
+  if (v === 'historia') mostrarVista('historia', c ? n : undefined);
+  else if (v === 'presentacion') { mostrarVista('historia'); abrirPres(n); }
+}
 })();
