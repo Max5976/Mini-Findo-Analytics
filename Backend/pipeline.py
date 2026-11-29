@@ -7,9 +7,9 @@ if str(BACKEND_DIR) not in sys.path:
 
 from cendeu_ipc_01 import cargar_y_preparar_ipc, resumir_cendeu_por_persona, transformar_cendeu_a_largo
 from sociodemograficas_02 import preparar_sociodemograficas
-from cruzar_y_agregar_03 import agregar_por_filtros, construir_base_persona
-from exportar_json_05 import exportar_json_dashboard
-from exportar_dashboard_06 import exportar_dashboard_web
+from cruzar_y_agregar_03 import construir_base_persona
+from exportar_dashboard_05 import exportar_dashboard_web
+
 
 def correr_pipeline():
     ipc = cargar_y_preparar_ipc()
@@ -18,13 +18,9 @@ def correr_pipeline():
 
     socio = preparar_sociodemograficas()
     base = construir_base_persona(socio["padron"], socio["empleo"], socio["vehiculos"], cendeu_persona)
-    segmentos = agregar_por_filtros(base)
-    serie = construir_serie_mensual(largo)
 
-    salida = exportar_json_dashboard(base, segmentos, serie, largo)
-    print(f"Listo: se generó {salida}")
-    web = exportar_dashboard_web(base, largo)
-    print(f"Listo: se generó {web} (tablero web)")
+    salida = exportar_dashboard_web(base, largo)
+    print(f"Listo: se generó {salida} (tablero web)")
     return salida
 
 

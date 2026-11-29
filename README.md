@@ -28,7 +28,7 @@ Si esta no funciona, probar con esto en su lugar: ```python -m pip install --use
 
 Si la otra tampoco anda, podría ser un problema con pip. Probar ejecutar esto ántes: ```python -m ensurepip --upgrade```
 
-El comando en su conjunto genera `datos_dashboard.json` (raíz) y `docs/datos.js` (tablero web). Ninguno tiene filas de personas ni `idx`.
+El comando genera `docs/datos.js` (tablero web), que no tiene filas de personas ni `idx`.
 
 ## Tablero web (`docs/`)
 
@@ -106,4 +106,4 @@ grados = distribucion_grados_deuda(
 resultado = consultar(largo, base, idx=12345, periodo_desde="2025-01", periodo_hasta="2026-09", min_casos=1)
 ```
 
-La exportación aplica `MIN_CASOS_GRUPO = 30`. Los resultados agregados incluyen evolución, comparaciones por dimensión y distribución de grados en `datos_dashboard.json`.
+La exportación aplica `MIN_CASOS_GRUPO = 30`: los grupos con menos personas no se publican en `docs/datos.js`.
