@@ -20,6 +20,12 @@
     <p>Crédito e inclusión financiera · CABA · datos a septiembre de 2026</p>
   </div>
   <nav class="acciones" aria-label="Acciones del tablero">
+    <button class="btn icono" id="btn-ayuda" type="button" aria-label="Ver la guía de uso" title="¿Cómo se usa? Ver la guía">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>
+    </button>
+    <button class="btn icono letra" id="btn-letra" type="button" aria-label="Tamaño de letra" title="Tamaño de letra">A</button>
+    <button class="btn icono" id="btn-tema" type="button" aria-label="Modo oscuro" title="Modo oscuro"></button>
+    <span class="sep" aria-hidden="true"></span>
     <button class="btn icono" id="btn-undo" type="button" disabled aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
     </button>
@@ -41,7 +47,14 @@
 <section class="filtros" aria-label="Filtros">
   <div class="filtros-campos" id="filtros"></div>
   <p class="resumen" id="resumen" aria-live="polite"></p>
+  <div class="perfiles"><span>Probá con un perfil:</span><div id="perfiles-lista"></div></div>
 </section>
+
+<details class="claves" id="claves" open>
+  <summary><span class="t-ico" id="claves-ico"></span><h2>Lo que hay que saber</h2></summary>
+  <ul id="claves-lista"></ul>
+  <button class="btn chico" id="claves-historia" type="button">Ver todo como historia →</button>
+</details>
 
 <main class="tablero" id="v-tablero">
   <div id="cats"></div>
@@ -80,6 +93,23 @@
     <button class="btn" id="pres-ant" type="button">← Anterior</button>
     <span class="pres-hint"><kbd>←</kbd> <kbd>→</kbd> o espacio para pasar · <kbd>Esc</kbd> para salir</span>
     <button class="btn primario" id="pres-sig" type="button">Siguiente →</button>
+  </div>
+</div>
+
+<div id="tour" class="tour" role="dialog" aria-modal="true" aria-labelledby="tour-t" hidden>
+  <div class="tour-foco" id="tour-foco"></div>
+  <div class="tour-card" id="tour-card">
+    <div class="tour-ilus" id="tour-ilus"></div>
+    <p class="tour-n" id="tour-n"></p>
+    <h2 id="tour-t"></h2>
+    <p id="tour-d"></p>
+    <div class="tour-nav">
+      <button class="btn suave chico" id="tour-saltar" type="button">Saltar guía</button>
+      <span>
+        <button class="btn chico" id="tour-ant" type="button">Anterior</button>
+        <button class="btn primario chico" id="tour-sig" type="button">Siguiente</button>
+      </span>
+    </div>
   </div>
 </div>
 

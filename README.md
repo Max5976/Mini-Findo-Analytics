@@ -45,6 +45,12 @@ python -m http.server 8765 --directory docs
   - Cada categoría tiene una **pieza clave** (marcada) que le da sentido y no se puede quitar.
   - La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
 - **Definiciones**: las palabras difíciles (mora, situación, mediana, pesos reales…) están subrayadas y se explican al pasar el mouse o al tocarlas. Cada pieza tiene además un `?` con las definiciones que necesita. Los textos no las repiten.
+- **Guía de uso**: la primera vez que se abre, un recorrido de 8 pasos muestra qué es cada cosa. Se puede saltear y volver a ver con el botón `?` del encabezado.
+- **Lo que hay que saber**: un cartel arriba del tablero con las 3 ideas principales en una frase cada una; cambian con los filtros.
+- **Perfiles de ejemplo**: botones de un clic (joven con ingresos bajos, jubilado/a, etc.) que aplican los filtros de un perfil típico. Solo se ofrecen los que tienen al menos 30 personas.
+- **Gráficos de mora**: cada barra se pinta como semáforo contra el promedio (verde, mejor; ámbar, parecido; rojo, peor, con ±2 puntos de margen) y una línea punteada marca el promedio. Tocar una barra filtra todo el tablero por ese grupo; volver a tocarla quita el filtro.
+- **Cómo leer cada gráfico**: el `?` de cada pieza explica cómo leerla y define las palabras difíciles; en la Historia hay además un texto plegable.
+- **Modo oscuro y tamaño de letra**: botones en el encabezado (por defecto se sigue la preferencia del sistema). Se recuerdan en el navegador.
 - **Historia**: botón "Historia" arriba de los filtros. Se ve como una presentación de diapositivas, una por categoría (la que tiene cifras clave se parte en dos: introducción y cifras, y después el gráfico), con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Se pasa con los botones, con los capítulos de arriba o con `←` / `→`; cada diapositiva entra con animación. `#historia/3` abre directo una diapositiva.
 - **Presentar**: desde la historia, lo mismo en pantalla completa para proyectar, empezando por la diapositiva que estés viendo. Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en una diapositiva.
 - **Deshacer y rehacer**: en el tablero, las flechas del encabezado (o `Ctrl + Z` y `Ctrl + Y`) deshacen y rehacen el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
