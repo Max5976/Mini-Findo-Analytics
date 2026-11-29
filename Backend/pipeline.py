@@ -5,28 +5,11 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from config import RUTA_SALIDA_JSON
 from cendeu_ipc_01 import cargar_y_preparar_ipc, resumir_cendeu_por_persona, transformar_cendeu_a_largo
 from sociodemograficas_02 import preparar_sociodemograficas
 from cruzar_y_agregar_03 import agregar_por_filtros, construir_base_persona
 from exportar_json_05 import exportar_json_dashboard
 from exportar_dashboard_06 import exportar_dashboard_web
-
-
-def construir_serie_mensual(largo_cendeu):
-    """Agrega deuda por persona/mes y calcula medianas y tasa de mora mensual."""
-    por_persona = (largo_cendeu.assign(monto_nominal=lambda d: d["monto_miles"] * 1000)
-                   .groupby(["periodo", "idx"], as_index=False)
-                   .agg(monto_nominal=("monto_nominal", "sum"),
-                        monto_real=("monto_real", "sum"),
-                        peor_situacion=("sit", "max")))
-    return (por_persona.groupby("periodo", as_index=False)
-            .agg(mediana_nominal=("monto_nominal", "median"),
-                 mediana_real=("monto_real", "median"),
-                 tasa_mora_pct=("peor_situacion", lambda s: round((s >= 3).mean() * 100, 2)),
-                 personas=("idx", "nunique"))
-            .sort_values("periodo"))
-
 
 def correr_pipeline():
     ipc = cargar_y_preparar_ipc()

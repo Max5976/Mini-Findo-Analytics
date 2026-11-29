@@ -9,8 +9,7 @@ Tablero de crédito e inclusión financiera (CENDEU CABA, oct-2024 a sep-2026).
 - `sociodemograficas_02.py`: normaliza las hojas Padrón, empleo/ingresos y Vehículos; limpia `\N`; calcula franjas de edad y marca anomalías/fallecidos; asigna `Sin dato` a empleo ausente.
 - `cruzar_y_agregar_03.py`: hace merges left desde Padrón, evita duplicar personas y agrega segmentos con `permitido`/`mostrar_detalle` según el mínimo de casos.
 - `busquedas_04.py`: expone una consulta reutilizable por uno o varios `idx` y/o por edad, empleo, ingresos, vehículo y mes/rango. **Es solo para análisis local: devuelve filas por persona, no se publica ni se conecta al tablero.**
-- `exportar_json_05.py`: genera `datos_dashboard.json` con tipos JSON nativos, KPIs, calidad, filtros, serie mensual y segmentos.
-- `exportar_dashboard_06.py`: genera `docs/datos.js` para el tablero web: agrupa empleo (7 tipos) e ingresos (7 bandas), calcula todas las combinaciones de filtros y la evolución mensual por grupo. Los grupos con menos de 30 personas no se exportan.
+- `exportar_dashboard_05.py`: genera `docs/datos.js` para el tablero web: agrupa empleo (7 tipos) e ingresos (7 bandas), calcula todas las combinaciones de filtros y la evolución mensual por grupo. Los grupos con menos de 30 personas no se exportan.
 - `pipeline.py`: orquesta todos los módulos.
 
 Los CSV/XLSX deben encontrarse en la raíz del proyecto (o alternativamente dentro de `Backend/`) con los nombres configurados: `cendeu_caba.csv`, `ipc_mensual_indec.csv` y `variables_sociodemograficas.xlsx`. No se suben al repo (ver `.gitignore`).

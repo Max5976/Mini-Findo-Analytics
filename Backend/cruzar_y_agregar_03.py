@@ -34,28 +34,3 @@ def construir_base_persona(
     if base["idx"].duplicated().any():
         raise ValueError("La base final tiene índices duplicados; revise el Padrón y los cruces.")
     return base
-
-
-def agregar_por_filtros(
-    base: pd.DataFrame,
-    cols_filtro=None,
-    min_casos: int = MIN_CASOS_GRUPO,
-) -> pd.DataFrame:
-    """Agrega personas por combinación de filtros y aplica la marca de privacidad."""
-    if cols_filtro is None:
-        cols_filtro = ["franja_edad", "categoria_empleo", "rango_ingresos", "tiene_vehiculo"]
-    disponibles = [c for c in cols_filtro if c in base.columns]
-    if not disponibles:
-        return pd.DataFrame()
-
-    agrupado = (base.groupby(disponibles, dropna=False, as_index=False)
-                .agg(n_personas=("idx", "nunique"),
-                     n_en_mora=("en_mora", "sum"),
-                     mediana_deuda_real=("deuda_total_real", "median"),
-                     mediana_deuda_nominal=("deuda_total_nominal", "median")))
-    agrupado["tasa_mora_pct"] = (agrupado["n_en_mora"] / agrupado["n_personas"] * 100).round(2)
-    agrupado["permitido"] = agrupado["n_personas"] >= min_casos
-    agrupado["mostrar_detalle"] = agrupado["permitido"]
-    agrupado.loc[~agrupado["permitido"], ["n_en_mora", "mediana_deuda_real",
-                                          "mediana_deuda_nominal", "tasa_mora_pct"]] = np.nan
-    return agrupado

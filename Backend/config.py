@@ -8,7 +8,6 @@ PROYECTO_DIR = BACKEND_DIR.parent
 RUTA_CENDEU = PROYECTO_DIR / "cendeu_caba.csv"
 RUTA_IPC = PROYECTO_DIR / "ipc_mensual_indec.csv"
 RUTA_SOCIO = PROYECTO_DIR / "variables_sociodemograficas.xlsx"
-RUTA_SALIDA_JSON = PROYECTO_DIR / "datos_dashboard.json"
 
 # Compatibilidad con versiones anteriores que ubicaban las entradas en Backend/
 if not RUTA_CENDEU.exists() and (BACKEND_DIR / RUTA_CENDEU.name).exists():
