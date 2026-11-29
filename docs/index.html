@@ -41,10 +41,11 @@
     <button type="button" data-vista="tablero" class="on" aria-pressed="true">Tablero</button>
     <button type="button" data-vista="historia" aria-pressed="false">Historia</button>
   </div>
+  <button class="btn chico" id="btn-filtros" type="button" aria-expanded="true" aria-controls="bloque-filtros">Ocultar filtros</button>
   <p class="vistas-ayuda"><b>Tablero:</b> armalo a tu gusto, categoría por categoría · <b>Historia:</b> el recorrido explicado, de principio a fin</p>
 </div>
 
-<section class="filtros" aria-label="Filtros">
+<section class="filtros" id="bloque-filtros" aria-label="Filtros">
   <div class="filtros-campos" id="filtros"></div>
   <p class="resumen" id="resumen" aria-live="polite"></p>
   <div class="perfiles"><span>Probá con un perfil:</span><div id="perfiles-lista"></div></div>

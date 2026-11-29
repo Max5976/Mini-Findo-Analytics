@@ -46,6 +46,7 @@ python -m http.server 8765 --directory docs
 - **Definiciones**: las palabras difíciles (mora, situación, mediana, pesos reales…) están subrayadas y se explican al pasar el mouse o al tocarlas. Cada pieza tiene además un `?` con las definiciones que necesita. Los textos no las repiten.
 - **Guía de uso**: la primera vez que se abre, un recorrido de 8 pasos muestra qué es cada cosa. Se puede saltear y volver a ver con el botón `?` del encabezado.
 - **Lo que hay que saber**: un cartel arriba del tablero con las 3 ideas principales en una frase cada una; cambian con los filtros.
+- **Ocultar filtros**: el botón de la barra de vistas oculta juntos los filtros, el resumen y los perfiles de ejemplo, para ver el tablero más limpio. Los filtros elegidos siguen aplicándose (el botón avisa cuántos hay) y la preferencia se recuerda en el navegador.
 - **Perfiles de ejemplo**: botones de un clic (joven con ingresos bajos, jubilado/a, etc.) que aplican los filtros de un perfil típico. Solo se ofrecen los que tienen al menos 30 personas.
 - **Gráficos de mora**: (el de edad muestra la cantidad de personas en mora, sin porcentajes ni semáforo) cada barra se pinta como semáforo contra el promedio (verde, mejor; ámbar, parecido; rojo, peor, con ±2 puntos de margen) y una línea punteada marca el promedio. Tocar una barra filtra todo el tablero por ese grupo; volver a tocarla quita el filtro.
 - **Cómo leer cada gráfico**: el `?` de cada pieza explica cómo leerla y define las palabras difíciles; en la Historia hay además un texto plegable.

@@ -293,3 +293,6 @@ html.tour-abierto{overflow:hidden;scrollbar-gutter:stable}
   .claves{width:calc(100% - 32px)}
   .acciones .sep{display:none}
 }
+
+/* botón para ocultar los filtros */
+#btn-filtros{margin-left:auto}

@@ -479,7 +479,7 @@ function textos() {
     $('#intro-' + c.id).innerHTML = tips(c.intro(c));
     $('#puente-' + c.id).innerHTML = c.puente ? `<span>Y entonces…</span> ${tips(c.puente)}` : '';
   });
-  claves(); perfiles();
+  claves(); perfiles(); etiquetaFiltros();
 }
 const repintarVista = () => { if (vista === 'historia') pintarHistoria(false); };
 const dibujarTodo = () => { todosPresentes().forEach(dibujar); repintarVista(); resumen(); textos(); programar(); };
@@ -768,6 +768,18 @@ function aplicarPref(redibujar) {
   try { localStorage.setItem(LS_PREF, JSON.stringify(pref)); } catch { /* sin almacenamiento */ }
   if (redibujar) dibujarTodo();
 }
+// Filtros y perfiles de ejemplo se ocultan juntos; los filtros elegidos siguen aplicándose y el botón avisa cuántos hay.
+function etiquetaFiltros() {
+  const n = activos().length, ver = !pref.ocultarFiltros;
+  $('#btn-filtros').textContent = ver ? 'Ocultar filtros' : `Mostrar filtros${n ? ` (${n} activo${n > 1 ? 's' : ''})` : ''}`;
+  $('#btn-filtros').setAttribute('aria-expanded', ver);
+}
+function aplicarFiltrosVisibles() { $('#bloque-filtros').hidden = !!pref.ocultarFiltros; etiquetaFiltros(); }
+$('#btn-filtros').addEventListener('click', () => {
+  pref.ocultarFiltros = !pref.ocultarFiltros;
+  try { localStorage.setItem(LS_PREF, JSON.stringify(pref)); } catch { /* sin almacenamiento */ }
+  aplicarFiltrosVisibles();
+});
 $('#btn-tema').addEventListener('click', () => { pref.tema = pref.tema === 'oscuro' ? 'claro' : 'oscuro'; aplicarPref(true); });
 $('#btn-letra').addEventListener('click', () => { pref.letra = (pref.letra + 1) % LETRAS.length; aplicarPref(true); });
 
@@ -805,8 +817,8 @@ function tourPaso(i) {
   objetivoTour()?.scrollIntoView({ block: 'center' });
   posicionarTour();
 }
-function abrirTour() { ocultarTip(); mostrarVista('tablero'); document.documentElement.classList.add('tour-abierto'); tour.hidden = false; tourPaso(0); $('#tour-sig').focus(); }
-function cerrarTour() { tour.hidden = true; document.documentElement.classList.remove('tour-abierto'); try { localStorage.setItem(LS_TOUR, '1'); } catch { /* sin almacenamiento */ } }
+function abrirTour() { ocultarTip(); $('#bloque-filtros').hidden = false; mostrarVista('tablero'); document.documentElement.classList.add('tour-abierto'); tour.hidden = false; tourPaso(0); $('#tour-sig').focus(); }
+function cerrarTour() { tour.hidden = true; aplicarFiltrosVisibles(); document.documentElement.classList.remove('tour-abierto'); try { localStorage.setItem(LS_TOUR, '1'); } catch { /* sin almacenamiento */ } }
 $('#btn-ayuda').addEventListener('click', abrirTour);
 $('#tour-saltar').addEventListener('click', cerrarTour);
 $('#tour-ant').addEventListener('click', () => tourPaso(ti - 1));
@@ -850,7 +862,7 @@ function cargarLayout(obj = {}) {
   cargando = false;
   guardarLayout(); CATS.forEach(catalogo); resumen(); textos(); repintarVista();
 }
-aplicarPref(false); armarFiltros(); sincronizarFiltros();
+aplicarPref(false); aplicarFiltrosVisibles(); armarFiltros(); sincronizarFiltros();
 cargarLayout(guardado() || {});
 ultimo = snap(); colUltimo = columna(); actualizarFlechas(); // estado inicial: a partir de acá se puede deshacer
 { // enlace directo: #historia, #historia/3 o #presentacion/2
