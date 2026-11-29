@@ -39,10 +39,15 @@ HTML + Chart.js + GridStack, sin build. Abrí `docs/index.html` con doble clic, 
 python -m http.server 8765 --directory docs
 ```
 
-- **Catálogo**: menú con las piezas que todavía no están en pantalla. Arrastrá una al tablero o hacé clic para sumarla; para quitar una tarjeta, arrastrala hasta el catálogo (o usá su ×).
-- **Tarjetas**: se mueven agarrando el título, se redimensionan desde la esquina y se quitan con la ×. La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
-- **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
-- **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
+- **Tablero por categorías**: cinco secciones en orden (La foto del crédito → ¿Cuánto se debe? → ¿Quién se atrasa? → El paso del tiempo → Antes de concluir). Cada una tiene un título, un párrafo corto con los datos del momento y una frase que la conecta con la siguiente. Los filtros valen para todo.
+  - Las piezas se mueven y se redimensionan **solo dentro de su categoría**.
+  - Cada categoría tiene su propio **catálogo** (botón "+ Agregar"): ahí están las piezas que todavía no están en pantalla. Se suman arrastrando o con un clic; se quitan con la × o arrastrándolas hasta el encabezado de la categoría.
+  - Cada categoría tiene una **pieza clave** (marcada) que le da sentido y no se puede quitar.
+  - La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
+- **Definiciones**: las palabras difíciles (mora, situación, mediana, pesos reales…) están subrayadas y se explican al pasar el mouse o al tocarlas. Cada pieza tiene además un `?` con las definiciones que necesita. Los textos no las repiten.
+- **Historia**: botón "Historia" arriba de los filtros. Se ve como una presentación de diapositivas, una por categoría (la que tiene cifras clave se parte en dos: introducción y cifras, y después el gráfico), con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Se pasa con los botones, con los capítulos de arriba o con `←` / `→`; cada diapositiva entra con animación. `#historia/3` abre directo una diapositiva.
+- **Presentar**: desde la historia, lo mismo en pantalla completa para proyectar, empezando por la diapositiva que estés viendo. Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en una diapositiva.
+- **Deshacer y rehacer**: en el tablero, las flechas del encabezado (o `Ctrl + Z` y `Ctrl + Y`) deshacen y rehacen el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
 
 ### Publicar en GitHub Pages
 
