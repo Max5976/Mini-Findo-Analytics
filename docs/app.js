@@ -408,7 +408,7 @@ function textos() {
     $('#puente-' + c.id).innerHTML = c.puente ? `<span>Y entonces…</span> ${tips(c.puente)}` : '';
   });
 }
-const repintarVista = () => { if (vista === 'historia') pintarHistoria(); };
+const repintarVista = () => { if (vista === 'historia') pintarHistoria(false); };
 const dibujarTodo = () => { todosPresentes().forEach(dibujar); repintarVista(); resumen(); textos(); programar(); };
 
 function destacar(id) { const el = elDe(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const c = $('.card', el); c.classList.add('pulso'); setTimeout(() => c.classList.remove('pulso'), 2200); }
@@ -551,42 +551,51 @@ function capHtml(c, i, pre = '') {
     ${c.puente ? `<p class="cap-puente rev"><span>Y entonces…</span>${tips(c.puente)}</p>` : ''}
   </section>`;
 }
-// los gráficos de la historia se dibujan (y se animan) recién cuando aparecen en pantalla
-const pendientes = new WeakMap();
-const ioPieza = new IntersectionObserver(es => es.forEach(en => {
-  if (!en.isIntersecting) return;
-  ioPieza.unobserve(en.target); ANIM = 900; pendientes.get(en.target)?.(); ANIM = 200;
-}), { threshold: 0.2 });
-function marcarCap() { // capítulo actual = el último cuyo comienzo ya pasó el 40% de la pantalla (o el último, si se llegó al final)
-  if (vista !== 'historia') return;
-  const secs = [...document.querySelectorAll('#hist-cuerpo .hcap')]; let cur = 0;
-  secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.4) cur = i; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs.length - 1;
-  document.querySelectorAll('#hist-prog .paso').forEach(x => x.classList.toggle('on', +x.dataset.cap === cur));
-}
-window.addEventListener('scroll', () => requestAnimationFrame(marcarCap), { passive: true });
-function pintarPiezas(raiz, prefijo, perezoso) {
+function pintarPiezas(raiz, prefijo) {
   raiz.querySelectorAll('.hpieza').forEach(p => {
     const d = W[p.dataset.w], body = $('.body', p);
     if (d.kind === 'html') body.classList.add('auto');
-    const dibujarla = () => pintar(d, body, $('.foot', p), prefijo + d.id);
-    if (perezoso && d.kind === 'chart') { pendientes.set(p, dibujarla); ioPieza.observe(p); } else dibujarla();
+    pintar(d, body, $('.foot', p), prefijo + d.id);
   });
 }
-function pintarHistoria() {
-  limpiarCharts('s:'); ioPieza.disconnect();
-  const raiz = $('#hist-cuerpo');
-  raiz.innerHTML = CATS.map((c, i) => capHtml(c, i)).join('');
-  pintarPiezas(raiz, 's:', true);
-  marcarCap();
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// dibuja un capítulo (una diapositiva) en `cont`; con `anim` entra animado y los números suben hasta su valor
+function renderCap(cont, i, pre, anim) {
+  limpiarCharts(pre + ':');
+  const mov = anim && !sinMovimiento();
+  cont.innerHTML = capHtml(CATS[i], i, pre + '-');
+  cont.classList.toggle('anim', mov);
+  cont.querySelectorAll('.rev').forEach((el, k) => el.style.setProperty('--i', k));
+  ANIM = mov ? 1400 : 200; pintarPiezas(cont, pre + ':'); ANIM = 200;
+  if (mov) cont.querySelectorAll('.kpi .v').forEach(contar);
+}
+
+/* ---------- historia: una diapositiva por capítulo ---------- */
+function pintarHistoria(anim = false) {
+  renderCap($('#hist-cuerpo'), cap, 's', anim);
+  document.querySelectorAll('#hist-prog .paso').forEach(x => { const k = +x.dataset.cap; x.classList.toggle('on', k === cap); x.classList.toggle('hecho', k < cap); });
+  $('#hist-ant').disabled = cap === 0;
+  $('#hist-sig').textContent = cap === CATS.length - 1 ? 'Volver al tablero' : 'Siguiente →';
+}
+function irCap(i) {
+  cap = Math.max(0, Math.min(CATS.length - 1, i));
+  pintarHistoria(true);
+  history.replaceState(null, '', '#historia/' + (cap + 1));
+  window.scrollTo(0, 0);
 }
 $('#hist-prog').innerHTML = CATS.map((c, i) => `<button type="button" class="paso" data-cap="${i}">${i + 1}. ${esc(c.t)}</button>`).join('');
-$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) $('#hcap-' + x.dataset.cap).scrollIntoView({ behavior: 'smooth' }); });
+$('#hist-prog').addEventListener('click', e => { const x = e.target.closest('.paso'); if (x) irCap(+x.dataset.cap); });
+$('#hist-ant').addEventListener('click', () => irCap(cap - 1));
+$('#hist-sig').addEventListener('click', () => (cap === CATS.length - 1 ? mostrarVista('tablero') : irCap(cap + 1)));
+document.addEventListener('keydown', e => { // ← y → pasan de diapositiva
+  if (vista !== 'historia' || !pres.hidden || !lupa.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select,input,textarea')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); irCap(cap + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irCap(cap - 1); }
+});
 
 /* ---------- presentación (pantalla completa, un capítulo por vez) ---------- */
 const pres = $('#pres');
 let ps = 0;
-const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function contar(el) { // los números suben hasta su valor
   const t = el.textContent, m = t.match(/\d[\d.]*(?:,\d+)?/); if (!m) return;
   const dec = (m[0].split(',')[1] || '').length, fin = parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
@@ -597,12 +606,8 @@ function contar(el) { // los números suben hasta su valor
 }
 function irSlide(i) {
   ps = Math.max(0, Math.min(CATS.length - 1, i));
-  limpiarCharts('p:');
-  const cont = $('#pres-slide'), c = CATS[ps];
-  cont.innerHTML = capHtml(c, ps, 'p-');
-  cont.querySelectorAll('.rev').forEach((el, k) => el.style.setProperty('--i', k));
-  ANIM = sinMovimiento() ? 0 : 1400; pintarPiezas(cont, 'p:', false); ANIM = 200;
-  if (!sinMovimiento()) cont.querySelectorAll('.kpi .v').forEach(contar);
+  const cont = $('#pres-slide');
+  renderCap(cont, ps, 'p', true);
   cont.scrollTop = 0;
   $('#pres-dots').innerHTML = CATS.map((x, k) => `<i class="${k === ps ? 'on' : k < ps ? 'hecho' : ''}" title="${esc(x.t)}"></i>`).join('');
   $('#pres-ant').disabled = ps === 0;
@@ -615,9 +620,10 @@ function abrirPres(i = 0) {
 }
 function cerrarPres() {
   pres.hidden = true; document.body.classList.remove('presentando'); limpiarCharts('p:'); ocultarTip();
+  cap = ps; if (vista === 'historia') pintarHistoria(); // la historia queda en la diapositiva donde terminó la presentación
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
-$('#btn-pres').addEventListener('click', () => abrirPres(0));
+$('#btn-pres').addEventListener('click', () => abrirPres(cap)); // arranca desde la diapositiva que se está viendo
 $('#pres-cerrar').addEventListener('click', cerrarPres);
 $('#pres-ant').addEventListener('click', () => irSlide(ps - 1));
 $('#pres-sig').addEventListener('click', () => (ps === CATS.length - 1 ? cerrarPres() : irSlide(ps + 1)));
@@ -634,16 +640,16 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- vistas ---------- */
-let vista = 'tablero';
+let vista = 'tablero', cap = 0;
 function mostrarVista(v, c) {
   vista = v;
   $('#v-tablero').hidden = v !== 'tablero'; $('#v-historia').hidden = v !== 'historia';
   document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   $('#btn-reset').hidden = v !== 'tablero'; // restablecer es del tablero
-  limpiarCharts('s:'); repintarVista();
+  if (v === 'historia') { if (c != null) cap = Math.max(0, Math.min(CATS.length - 1, c)); pintarHistoria(true); } else limpiarCharts('s:');
   if (v === 'tablero') setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
-  history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#' + v + (c != null ? '/' + (c + 1) : ''));
-  if (v === 'historia' && c != null) $('#hcap-' + c)?.scrollIntoView(); else window.scrollTo(0, 0);
+  history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#historia/' + (cap + 1));
+  window.scrollTo(0, 0);
 }
 document.querySelector('.vistas').addEventListener('click', e => { const x = e.target.closest('button'); if (x) mostrarVista(x.dataset.vista); });
 

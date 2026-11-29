@@ -40,8 +40,8 @@ python -m http.server 8765 --directory docs
   - Cada categoría tiene una **pieza clave** (marcada) que le da sentido y no se puede quitar.
   - La disposición se guarda en el navegador; "Restablecer vista" vuelve a la inicial.
 - **Definiciones**: las palabras difíciles (mora, situación, mediana, pesos reales…) están subrayadas y se explican al pasar el mouse o al tocarlas. Cada pieza tiene además un `?` con las definiciones que necesita. Los textos no las repiten.
-- **Historia**: botón "Historia" arriba de los filtros. Cuenta los datos en scroll, un capítulo por categoría, con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Los gráficos se animan al aparecer. `#historia/3` abre directo un capítulo.
-- **Presentar**: desde la historia, pantalla completa y un capítulo por vez, con animaciones (el texto aparece de a poco, los gráficos se dibujan y los números suben). Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en un capítulo.
+- **Historia**: botón "Historia" arriba de los filtros. Se ve como una presentación de diapositivas, una por categoría, con las piezas que dejaste en el tablero (la pieza clave siempre está) y un texto que se arma con los datos y los filtros activos. Se pasa con los botones, con los capítulos de arriba o con `←` / `→`; cada diapositiva entra con animación. `#historia/3` abre directo una diapositiva.
+- **Presentar**: desde la historia, lo mismo en pantalla completa para proyectar, empezando por la diapositiva que estés viendo. Se avanza con `→`, espacio o clic, se retrocede con `←` y se sale con `Esc`. `#presentacion/2` la abre en una diapositiva.
 - **Deshacer**: `Ctrl + Z` deshace el último cambio (mover, redimensionar, agregar, quitar, filtrar o restablecer), hasta 50 pasos.
 - **Lupa**: arma una persona tipo (edad, empleo, ingresos, vehículo) y muestra los datos agregados de ese perfil. Nunca muestra personas reales.
 
