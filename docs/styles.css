@@ -27,6 +27,7 @@ body.presentando{overflow:hidden}
 .btn.suave{border-color:var(--linea);color:var(--texto2)}
 .btn.suave:hover{background:var(--fondo)}
 .btn.chico{padding:4px 12px;font-size:12px}
+.btn.icono{padding:0;width:38px;height:38px;justify-content:center}
 .btn[disabled]{opacity:.4;cursor:default}
 .btn[disabled]:hover{background:var(--blanco)}
 .btn:focus-visible,select:focus-visible,input:focus-visible,.x:focus-visible,.ayuda:focus-visible,.cat-item:focus-visible,.chip:focus-visible,.paso:focus-visible,.vistas button:focus-visible,.t:focus-visible{outline:3px solid var(--azul);outline-offset:2px}

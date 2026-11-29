@@ -332,7 +332,7 @@ $('#cats').innerHTML = CATS.map((c, i) => `<section class="cat" id="cat-${c.id}"
 /* ---------- deshacer (Ctrl+Z) ----------
    Cada cambio (mover, redimensionar, agregar, quitar, filtrar, restablecer) guarda el estado anterior.
    Los eventos se juntan en uno solo (150 ms) para que soltar una pieza cuente como un único paso. */
-const historial = [];
+const historial = [], rehacerPila = []; // pasos para deshacer y para rehacer
 let ultimo = null, temporizador = null, avisoT = null, colUltimo = null;
 const snap = () => JSON.stringify({ c: snapLayout(), f: { ...filters } });
 function registrar() {
@@ -340,32 +340,54 @@ function registrar() {
   const s = snap();
   if (s === ultimo) return;
   // al cruzar el ancho de celular/escritorio las posiciones cambian solas y no son comparables: se empieza de cero
-  if (columna() !== colUltimo) { historial.length = 0; ultimo = s; colUltimo = columna(); return; }
+  if (columna() !== colUltimo) { historial.length = 0; rehacerPila.length = 0; ultimo = s; colUltimo = columna(); actualizarFlechas(); return; }
   historial.push(ultimo);
   if (historial.length > 50) historial.shift();
+  rehacerPila.length = 0; // un cambio nuevo borra lo que se podía rehacer
   ultimo = s;
+  actualizarFlechas();
 }
-function programar() { if (!cargando) { clearTimeout(temporizador); temporizador = setTimeout(registrar, 150); } }
+function actualizarFlechas() { $('#btn-undo').disabled = !historial.length; $('#btn-redo').disabled = !rehacerPila.length; }
+function programar() { if (!cargando) { $('#btn-undo').disabled = false; clearTimeout(temporizador); temporizador = setTimeout(registrar, 150); } }
 function aviso(texto) {
   const el = $('#toast'); el.textContent = texto; el.classList.add('ver');
   clearTimeout(avisoT); avisoT = setTimeout(() => el.classList.remove('ver'), 2000);
 }
-function deshacer() {
-  clearTimeout(temporizador); registrar(); // si había un cambio sin registrar todavía, entra primero
-  const previo = historial.pop();
-  if (!previo) return aviso('No hay nada para deshacer');
-  const { c, f } = JSON.parse(previo);
+// restaura un estado guardado (disposición de las categorías + filtros)
+function restaurar(estado) {
+  const { c, f } = JSON.parse(estado);
   const mismoTablero = JSON.stringify(c) === JSON.stringify(JSON.parse(ultimo).c);
   Object.assign(filters, f); sincronizarFiltros();
   if (mismoTablero) dibujarTodo(); else cargarLayout(c);
   ultimo = snap(); colUltimo = columna();
+}
+function deshacer() {
+  clearTimeout(temporizador); registrar(); // si había un cambio sin registrar todavía, entra primero
+  const previo = historial.pop();
+  if (!previo) { actualizarFlechas(); return aviso('No hay nada para deshacer'); }
+  rehacerPila.push(ultimo);
+  restaurar(previo);
+  actualizarFlechas();
   aviso('Cambio deshecho · quedan ' + historial.length + ' para deshacer');
 }
-document.addEventListener('keydown', e => {
-  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
+function rehacer() {
+  clearTimeout(temporizador); registrar();
+  const sig = rehacerPila.pop();
+  if (!sig) { actualizarFlechas(); return aviso('No hay nada para rehacer'); }
+  historial.push(ultimo);
+  restaurar(sig);
+  actualizarFlechas();
+  aviso('Cambio rehecho · quedan ' + rehacerPila.length + ' para rehacer');
+}
+$('#btn-undo').addEventListener('click', deshacer);
+$('#btn-redo').addEventListener('click', rehacer);
+document.addEventListener('keydown', e => { // Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehace
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = (e.key || '').toLowerCase(), rehace = k === 'y' || (k === 'z' && e.shiftKey);
+  if (!rehace && !(k === 'z' && !e.shiftKey)) return;
   if (e.target.closest?.('input[type=search],input[type=text],textarea') || !pres.hidden) return; // al escribir queda el deshacer nativo
   e.preventDefault();
-  deshacer();
+  rehace ? rehacer() : deshacer();
 });
 
 /* ---------- piezas en el tablero ---------- */
@@ -620,7 +642,7 @@ function mostrarVista(v, c) {
   vista = v;
   $('#v-tablero').hidden = v !== 'tablero'; $('#v-historia').hidden = v !== 'historia';
   document.querySelectorAll('.vistas button').forEach(x => { const on = x.dataset.vista === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-  $('#btn-reset').hidden = v !== 'tablero'; // restablecer es del tablero
+  $('#btn-reset').hidden = $('#btn-undo').hidden = $('#btn-redo').hidden = v !== 'tablero'; // deshacer, rehacer y restablecer son del tablero
   if (v === 'historia') { if (c != null) cap = Math.max(0, Math.min(slidesDe().length - 1, c)); pintarHistoria(true); } else limpiarCharts('s:');
   if (v === 'tablero') setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   history.replaceState(null, '', v === 'tablero' ? location.pathname + location.search : '#historia/' + (cap + 1));
@@ -646,7 +668,7 @@ function cargarLayout(obj = {}) {
 }
 armarFiltros(); sincronizarFiltros();
 cargarLayout(guardado() || {});
-ultimo = snap(); colUltimo = columna(); // estado inicial: a partir de acá se puede deshacer
+ultimo = snap(); colUltimo = columna(); actualizarFlechas(); // estado inicial: a partir de acá se puede deshacer
 { // enlace directo: #historia, #historia/3 o #presentacion/2
   const [v, c] = location.hash.slice(1).split('/'), n = (+c || 1) - 1;
   if (v === 'historia') mostrarVista('historia', c ? n : undefined);

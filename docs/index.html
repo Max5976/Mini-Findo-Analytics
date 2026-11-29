@@ -20,6 +20,12 @@
     <p>Crédito e inclusión financiera · CABA · datos a septiembre de 2026</p>
   </div>
   <nav class="acciones" aria-label="Acciones del tablero">
+    <button class="btn icono" id="btn-undo" type="button" disabled aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    </button>
+    <button class="btn icono" id="btn-redo" type="button" disabled aria-label="Rehacer" title="Rehacer (Ctrl+Y)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+    </button>
     <button class="btn suave" id="btn-reset" type="button">Restablecer vista</button>
   </nav>
 </header>
@@ -60,7 +66,7 @@
 <p class="pie">
   Muestra aleatoria de 50.000 personas de CABA, de octubre de 2024 a septiembre de 2026 · Fuente: Central de Deudores del BCRA (CENDEU) e INDEC ·
   Solo datos agregados: ningún dato identifica a una persona y los grupos con menos de 30 casos no se muestran.
-  Tip: con <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshacés el último cambio. Las palabras subrayadas explican su significado al pasar el mouse.
+  Tip: con <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshacés el último cambio y con <kbd>Ctrl</kbd> + <kbd>Y</kbd> lo rehacés. Las palabras subrayadas explican su significado al pasar el mouse.
 </p>
 
 <div id="pres" class="pres" role="dialog" aria-modal="true" aria-label="Presentación" hidden>
